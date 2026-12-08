@@ -1,0 +1,2049 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  LLMs and scientific integrity
+%  Joseph Tooby-Smith -- HEP Forum, 2026
+%
+%  Same style and preamble as ../BathMath26/BathMath26.tex (itself from
+%  ../Sussex2026/Sussex2026.tex).
+%
+%  STYLE.  Palette is the one from ../Sussex2025.html and ../UCL2026.html:
+%  teal, copper, slate.  The furniture is print, not web -- square corners,
+%  hairline rules, no shadows, no rounded "cards", no pill badges, and no
+%  decorative icons.  A block is marked by a rule above it and a letterspaced
+%  label, the way a table or a sidebar is marked in a book.  The only icons
+%  in the deck are the GitHub glyphs on the repository badges, where they
+%  are doing a job.
+%
+%  Compile with: pdflatex HEPForum2026.tex   (run 3x -- the .nav drives the
+%  foot rule, and the frames are fragile)
+%
+%  SPEAKER NOTES.  Write them with \note{...} inside a frame.  They never
+%  appear in HEPForum2026.pdf.  For a presenter copy, compile
+%  HEPForum2026-notes.tex instead: each page is the slide on the left and
+%  its notes on the right, for a presenter app to split across two screens.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\documentclass[aspectratio=169,10pt]{beamer}
+
+% Speaker notes: on only when compiled via HEPForum2026-notes.tex.
+\providecommand{\jtshownotes}{0}
+\ifnum\jtshownotes=1
+  \usepackage{pgfpages}
+  \setbeameroption{show notes on second screen=right}
+  \setbeamertemplate{note page}{%
+    \vspace*{14pt}%
+    {\small\bfseries\insertframetitle\par}\vspace{8pt}%
+    {\large\insertnote\par}}
+\fi
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[sfdefault]{FiraSans}
+% Fira Mono for \ttfamily: it matches Fira Sans, and unlike cmtt it has a
+% real bold -- T1/cmtt/bx does not exist, so \bfseries on the mono labels
+% was silently falling back to regular weight.
+\usepackage[scaled=0.88]{FiraMono}
+\usefonttheme[onlymath]{serif}
+\usepackage{amsmath,amssymb}
+\usepackage{microtype}
+\usepackage{tikz}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{fontawesome5}
+\usepackage[most]{tcolorbox}
+\setlength{\fboxrule}{0.6pt}
+\setlength{\fboxsep}{0pt}
+\usetikzlibrary{calc,positioning,arrows.meta,decorations.pathmorphing}
+
+\graphicspath{{../Images/}{Images/}}
+
+\hypersetup{
+  pdftitle={Physlib: a community-run library of formalized physics},
+  pdfauthor={Joseph Tooby-Smith},
+  pdfsubject={Formalisation, Lean, Physlib},
+  pdfkeywords={Lean, Physlib, Mathlib, formalisation, AI},
+  colorlinks=false, pdfborder={0 0 0},
+}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  PALETTE  (from ../Sussex2025.html, ../UCL2026.html, ../IAMP.html)
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Two accents and nothing else: a deep teal and its warm complement.  Every
+% colour that carries TEXT is at 4.5:1 or better on the page ground, measured,
+% not eyeballed -- the old #27AE60 green (2.73:1) and the base teal (2.84:1)
+% were both below the 3:1 floor and both were being used for text.
+%
+%                        on #F9F9F9   on #2F3B4C
+%   jttealink  #246B76      5.80         --        text, links, the turnstile
+%   jtcopper   #A8432E      5.69         --        text and marks, warm side
+%   jtslate    #2F3B4C     10.78         --        body and headings
+%   jtgrey     #5A6471      5.71         --        captions and small print
+%   jtteal     #4CA1AF       --         3.80       ON DARK only, and the foot bar
+\definecolor{jtteal}  {HTML}{4CA1AF}   % light teal: dark grounds, foot bar, tint
+\definecolor{jttealink}{HTML}{246B76}  % teal for text on paper
+\definecolor{jtcopper}{HTML}{A8432E}   % the warm complement, text-safe
+\definecolor{jtslate} {HTML}{2F3B4C}   % headings, dark ground
+\definecolor{jtgrey}  {HTML}{5A6471}   % muted text
+\definecolor{jtpaper} {HTML}{F9F9F9}   % page ground
+\definecolor{jtmist}  {HTML}{C4E0E5}   % pale teal, used only as a tint
+
+% kept as an alias so older call sites still resolve
+\definecolor{jtcopperink}{HTML}{A8432E}
+\definecolor{jtrule}     {HTML}{D5DBE1}   % hairlines
+
+% The dark ground of the title, dividers and closing, and the colours that sit
+% on it.  Lightening the ground costs contrast, so the muted text and the mark
+% colour were lightened with it rather than left to fail:
+%
+%                        on #3E5063
+%   jtondark   #F2F5F7      7.57     title and section text
+%   jtondarkm  #B8C6D2      4.76     muted text        (was 3.49 on this ground)
+%   jtondarka  #6FC0CC      3.98     rules and marks   (was 2.77 on this ground)
+%
+% jtground is separate from jtslate on purpose: jtslate is the body-text
+% colour on light slides and must stay dark.
+\definecolor{jtground}  {HTML}{3E5063}
+% A second, deeper ground used ONLY by the Physics 1.0 / 2.0 pair, so they do
+% not read as another title slide.  Hue-shifted toward the deck's teal, and
+% darker, so every on-dark colour gains contrast rather than losing it:
+% text 9.75:1, muted 6.12:1, accent 5.13:1 (vs 7.57 / 4.76 / 3.98 on jtground).
+\definecolor{jtgroundalt}{HTML}{27424B}
+% A pale warm ground that marks the slides which state a PROBLEM.  Distinct
+% enough to be read at a glance, quiet enough not to compete with the dark
+% title and divider slides.  Slate on it is 10.2:1.
+\definecolor{jtproblembg}{HTML}{FBF3F0}
+\definecolor{jtondark}  {HTML}{F2F5F7}
+\definecolor{jtondarkm} {HTML}{B8C6D2}
+\definecolor{jtondarka} {HTML}{6FC0CC}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  BACKGROUNDS
+%  A hairline along the foot shows how far through the deck we are.  Before
+%  the .nav exists \inserttotalframenumber is 1, so clamp the fraction or a
+%  first pass on a clean tree overflows a TeX dimension.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newcommand{\jtFootRule}[1]{%
+  \ifnum\inserttotalframenumber>0\relax
+    \pgfmathsetmacro{\jtfrac}{min(1,\insertframenumber/\inserttotalframenumber)}%
+  \else
+    \def\jtfrac{0}%
+  \fi
+  \fill[#1] (current page.south west)
+    rectangle ([xshift=\jtfrac\paperwidth,yshift=0.055cm]current page.south west);}
+
+\newcommand{\jtBackground}{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[jtpaper] (current page.south west) rectangle (current page.north east);
+    \jtFootRule{jtteal}
+  \end{tikzpicture}%
+}
+
+\newcommand{\jtBackgroundDark}{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[jtground] (current page.south west) rectangle (current page.north east);
+    \jtFootRule{jtondarka}
+  \end{tikzpicture}%
+}
+
+% The Physics 1.0 / 2.0 ground.
+\newcommand{\jtBackgroundAlt}{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[jtgroundalt] (current page.south west) rectangle (current page.north east);
+    \jtFootRule{jtondarka}
+  \end{tikzpicture}%
+}
+
+% Problem slides: same furniture, warmer paper.
+\newcommand{\jtBackgroundProblem}{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[jtproblembg] (current page.south west) rectangle (current page.north east);
+    \jtFootRule{jtcopper}
+  \end{tikzpicture}%
+}
+% Wrap a frame in this to mark it as stating a problem.
+\newenvironment{jtproblem}{%
+  \begingroup\setbeamertemplate{background}{\jtBackgroundProblem}%
+}{\endgroup}
+
+
+\setbeamertemplate{background}{\jtBackground}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  TYPE
+%    \jtlabel{...}  a small bold lowercase label in the accent colour
+%    \jtbody        body text inside a block
+%    \jtmeta        captions, attributions, small print
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Labels are set lowercase in the mono face, the way an identifier is written
+% in source.  Deliberately not letterspaced caps: that, over a rule, on a
+% rounded card, is the house style of every generated deck.
+\newcommand{\jtlabel}[1]{{\bfseries\fontsize{8.5}{10.5}\selectfont
+  \MakeLowercase{#1}}}
+% A heading-weight label that keeps its capitals, for the few blocks whose
+% label is doing real work rather than just naming a slot.
+\newcommand{\jtlabelcap}[1]{{\bfseries\fontsize{11.5}{14}\selectfont #1}}
+\newcommand{\jtbody}{\small}
+\newcommand{\jtmeta}{\footnotesize}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  BEAMER FURNITURE
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\setbeamertemplate{navigation symbols}{}
+\setbeamersize{text margin left=0.9cm,text margin right=0.9cm}
+\setbeamercolor{normal text}{fg=jtslate}
+\setbeamercolor{frametitle}{fg=jtslate}
+\setbeamerfont{frametitle}{size=\Large,series=\bfseries}
+\setbeamertemplate{itemize item}{\raisebox{0.2ex}{\tiny\textbullet}}
+\setbeamercolor{itemize item}{fg=jttealink}
+\setlength{\parskip}{2pt}
+\setlength{\leftmargini}{1.2em}
+\setlength{\abovedisplayskip}{4pt}
+\setlength{\belowdisplayskip}{2pt}
+\setlength{\abovedisplayshortskip}{4pt}
+\setlength{\belowdisplayshortskip}{2pt}
+
+% The running section name, reset by \jtpart at each divider.  It sits above
+% the frame title as a kicker, the way a running head sits on a book page.
+\newcommand{\jtkicker}{}
+\newcommand{\jtsetkicker}[1]{\gdef\jtkicker{#1}}
+
+% The turnstile, entailment: "from what has been assumed, this follows".  It
+% hangs in the left margin beside every frame title and opens every section
+% divider.  It is the one ornament in the deck, and it is the subject's own.
+\newcommand{\jtturn}{$\vdash$}
+
+\setbeamertemplate{frametitle}{%
+  \vspace*{0.20cm}%
+  \begin{minipage}{\dimexpr\paperwidth-1.8cm\relax}
+    \raggedright
+    {\color{jttealink}\jtturn\hspace{5pt}\jtlabel{\jtkicker}\par}
+    \vspace{1pt}
+    {\usebeamerfont{frametitle}\usebeamercolor[fg]{frametitle}\insertframetitle\par}
+    \vspace{3pt}
+    {\color{jtslate}\rule{\linewidth}{0.9pt}}
+  \end{minipage}\par\vspace{0.10cm}%
+}
+
+\setbeamertemplate{footline}{%
+  \hbox{%
+    \begin{beamercolorbox}[wd=\paperwidth,ht=2.0ex,dp=3.4ex,%
+        leftskip=0.9cm,rightskip=0.9cm]{}%
+      {\scriptsize\color{jtgrey}Joseph Tooby-Smith\;\textbullet\;University of Bath}%
+      \hfill
+      {\scriptsize\color{jtgrey}\insertframenumber}%
+    \end{beamercolorbox}}%
+}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  BLOCKS
+%  No rules at all -- not above a block, not beside one.  A block is a quiet
+%  panel: white on the off-white page, or a pale tint for a statement that
+%  carries weight.  The accent survives in the label, not in an ornament.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\tcbset{
+  jtbase/.style={
+    enhanced, sharp corners, boxrule=0pt, colback=white,
+    left=14pt, right=11pt, top=8pt, bottom=8pt,
+    halign=flush left, before skip=5pt, after skip=5pt,
+  }
+}
+% [opts] {accent} {label}  -- label may be empty for an unlabelled block
+\newtcolorbox{jtblock}[3][]{jtbase,
+  #1,
+  before upper={\ifx\relax#3\relax\else{\color{#2}\jtlabel{#3}}\par\vspace{6pt}\fi}}
+% same, but the label keeps its capitals and is set to stand out
+\newtcolorbox{jtblockcap}[3][]{jtbase,
+  #1,
+  before upper={\ifx\relax#3\relax\else{\color{#2}\jtlabelcap{#3}}\par\vspace{7pt}\fi}}
+% Row variant: every block carrying the same group name (#4) is set to the
+% natural height of the tallest one, so a row aligns without a hard-coded
+% height that the text can outgrow.  Needs two passes to settle.
+\newtcolorbox{jtblockh}[4][]{jtbase, equal height group=#4,
+  #1,
+  before upper={\ifx\relax#3\relax\else{\color{#2}\jtlabel{#3}}\par\vspace{6pt}\fi}}
+
+% A quiet block on a tinted ground, for a single statement.
+\newtcolorbox{jtquote}[2][]{enhanced, sharp corners, boxrule=0pt,
+  colback=jtmist!28, left=18pt, right=16pt, top=12pt, bottom=12pt,
+  before skip=5pt, after skip=5pt, halign=flush left, #1}
+
+% A named thing, set off by a rule down its left edge.  Used where three or
+% four things are being named rather than described.
+%   #1 accent  #2 the word  #3 gloss (or {})
+\newcommand{\jtstack}[3]{%
+  {\color{#1}\fontsize{17}{21}\selectfont\bfseries\raggedright #2\par}
+  \ifx\relax#3\relax\else\vspace{5pt}{\jtmeta\color{jtgrey}\raggedright #3\par}\fi}
+
+% One quiet panel naming a single thing -- a row of these reads as separate
+% items, where bare stacked words read as a block of text.
+% Defined here, not in the frame: \newcommand with an argument inside a frame
+% body breaks, because beamer re-scans the body.
+\newcommand{\jtrole}[1]{%
+  \begin{jtblock}[top=7pt,bottom=7pt,before skip=3pt,after skip=3pt]{jttealink}{}
+    {\fontsize{14}{18}\selectfont\bfseries\color{jtslate}#1\strut\par}
+  \end{jtblock}}
+
+% A figure set large, with its label beneath.  #1 accent  #2 figure  #3 label
+\newcommand{\jtfigure}[3]{%
+  {\color{#1}\fontsize{34}{36}\selectfont\bfseries #2\par}
+  \vspace{6pt}
+  {\color{jtslate}\fontsize{13}{17}\selectfont\bfseries #3\par}}
+
+% The Physics 1.0 and Physics 2.0 tables are a matched pair: same ground,
+% same header, same row metrics.  They share this machinery so they cannot
+% drift apart.  \jtstate is one state, \jtshift is a state changing.
+\newcommand{\jtrowhead}[1]{{\color{jttealink}\jtlabel{#1}\par}\vspace{2pt}}
+\newcommand{\jtstate}[2]{%
+  \jtrowhead{#1}%
+  {\fontsize{15}{20}\selectfont{\color{jtslate}#2}\par}
+  \vspace{9pt}}
+
+% before -> after, on the dark ground.  #1 tenet, #2 before, #3 after
+\newcommand{\jtshift}[3]{%
+  \jtrowhead{#1}%
+  {\fontsize{15}{20}\selectfont
+    {\color{jtgrey}#2}\quad{\color{jtcopper}$\rightarrow$}\quad
+    {\color{jtslate}\bfseries #3}\par}
+  \vspace{9pt}}
+
+% Numbered points.  The numeral hangs in the accent colour.
+\newcommand{\jtnum}[3]{{\fontsize{16}{21}\selectfont
+  \hangindent=1.6em \hangafter=1
+  \makebox[1.6em][l]{\color{#1}\bfseries#2}{\color{jtslate}#3}\par}}
+\newcommand{\jtnumxs}[3]{{\fontsize{12.5}{17}\selectfont
+  \hangindent=1.6em \hangafter=1
+  \makebox[1.6em][l]{\color{#1}\bfseries#2}{\color{jtslate}#3}\par}}
+\newcommand{\jtnumsm}[3]{{\fontsize{14}{19}\selectfont
+  \hangindent=1.6em \hangafter=1
+  \makebox[1.6em][l]{\color{#1}\bfseries#2}{\color{jtslate}#3}\par}}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  REPOSITORY BADGE
+%  Deliberately GitHub-like -- it is quoting a page the audience knows -- so
+%  this is the one place in the deck that keeps its icons.
+%  #1 owner  #2 repo  #3 url  #4 blurb  #5 stats
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newtcolorbox{jtbadge}{enhanced, nobeforeafter, box align=center,
+  sharp corners, width=4.4cm, height=5.1cm, valign=top, halign=flush left,
+  colback=white, colframe=jtrule, boxrule=0.9pt,
+  left=11pt,right=11pt,top=10pt,bottom=10pt}
+\newcommand{\jtrepo}[5]{%
+  \begin{jtbadge}
+    % The top part has a fixed height, so the footers of a row line up
+    % (a \vfill does not stretch inside this box).
+    \begin{minipage}[t][3.55cm][t]{\linewidth}
+    {\color{jtgrey}\fontsize{15}{15}\selectfont\faIcon{github}}\par
+    \vspace{7pt}
+    % \href takes a box, not a paragraph, so the two lines go in a \parbox.
+    \href{#3}{\parbox{\linewidth}{\raggedright
+      {\fontsize{6.8}{8}\selectfont\color{jtgrey}#1\,/}\\[1.5pt]
+      {\fontsize{14}{16}\selectfont\bfseries\color{jtslate}#2}}}
+    \par\vspace{6pt}
+    {\fontsize{7.6}{9.6}\selectfont\color{jtgrey}\raggedright #4\par}
+    \end{minipage}\par
+    {\color{jtrule}\rule{\linewidth}{0.7pt}}\par\vspace{4pt}
+    {\fontsize{6.8}{9}\selectfont\color{jtgrey}#5\par}
+  \end{jtbadge}}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  WIDE REPOSITORY CARD
+%  The full-width form used in ../CACS2026 and ../BathSeptember26, for when a
+%  single repository is the point of the slide.
+%  #1 owner #2 repo #3 url #4 blurb #5 stars #6 forks #7 contributors #8 year
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newcommand{\jtrepowide}[8]{%
+  \begin{tcolorbox}[enhanced, sharp corners, width=0.94\textwidth,
+      colback=white, colframe=jtrule, boxrule=0.9pt,
+      left=18pt,right=18pt,top=13pt,bottom=13pt]
+    \begin{minipage}[c]{0.09\textwidth}
+      {\color{jtgrey}\fontsize{26}{26}\selectfont\faIcon{github}}
+    \end{minipage}\hfill
+    \begin{minipage}[c]{0.72\textwidth}
+      \href{#3}{{\Large\bfseries\color{jtslate}#1\,/\,#2}}\\[4pt]
+      {\jtbody\color{jtgrey}\raggedright #4\par}
+    \end{minipage}\hfill
+    \begin{minipage}[c]{0.15\textwidth}
+      \raggedleft
+      {\color{jtgrey}\jtlabel{public}}\\[3pt]
+      {\color{jtgrey}\jtlabel{Lean 4}}
+    \end{minipage}
+
+    \vspace{11pt}{\color{jtrule}\rule{\linewidth}{0.8pt}}\vspace{7pt}
+
+    {\jtmeta\color{jtgrey}%
+      \faIcon{star}\;\textbf{#5} stars
+      \hspace{1.0em}\faIcon{code-branch}\;\textbf{#6} forks
+      \hspace{1.0em}\faIcon{users}\;\textbf{#7} contributors
+      \hspace{1.0em}\faIcon{clock}\;started #8}
+  \end{tcolorbox}}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  SECTION DIVIDERS
+%  A contents list on a slate ground, with the section we are entering picked
+%  out.  Edit the four names here and the change lands on every divider.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% TODO: name the sections once the talk has them.
+\newcommand{\jtsecA}{Section one}
+\newcommand{\jtsecB}{Section two}
+\newcommand{\jtsecC}{Section three}
+\newcommand{\jtsecD}{Section four}
+
+% #1 = section being entered, #2 = this row's number, #3 = this row's name
+\newcommand{\jtrow}[3]{%
+  \ifnum#1=#2\relax
+    \rlap{\hspace*{-0.85cm}{\color{jtondarka}\rule[0.18ex]{0.5cm}{1.4pt}}}%
+    {\color{jtondark}\bfseries #3}%
+  \else
+    {\color{jtondarkm}#3}%
+  \fi\par\vspace{5pt}}
+
+% #1 = section number, #2 = section title
+\newcommand{\jtpartbody}[2]{%
+  \vfill
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.56\textwidth}
+      {\color{jtondarka}\Large\jtturn}\par
+      \vspace{12pt}
+      {\color{jtondarkm}\jtlabel{section #1 of 4}\par}
+      \vspace{10pt}
+      {\color{jtondark}\fontsize{27}{32}\selectfont\bfseries\raggedright #2\par}
+    \end{column}
+    \begin{column}{0.38\textwidth}
+      \vspace{6pt}
+      {\jtmeta
+        \jtrow{#1}{1}{\jtsecA}%
+        \jtrow{#1}{2}{\jtsecB}%
+        \jtrow{#1}{3}{\jtsecC}%
+        \jtrow{#1}{4}{\jtsecD}}
+    \end{column}
+  \end{columns}
+  \vfill}
+
+% A divider frame: slate ground, no footline.  #1 number, #2 title, #3 kicker
+% for the frames that follow.
+\newenvironment{jtsection}[3]{%
+  \jtsetkicker{#3}%
+  \begingroup
+  \setbeamertemplate{background}{\jtBackgroundDark}%
+  \setbeamertemplate{footline}{}%
+  \begin{frame}[plain]
+  \jtpartbody{#1}{#2}%
+}{%
+  \end{frame}
+  \endgroup
+}
+
+% A subsection divider: same slate ground as jtsection, but just the title,
+% with no "section n of 4" label or contents list.  #1 title, #2 kicker for
+% the frames that follow.
+\newenvironment{jtsubsection}[2]{%
+  \jtsetkicker{#2}%
+  \begingroup
+  \setbeamertemplate{background}{\jtBackgroundDark}%
+  \setbeamertemplate{footline}{}%
+  \begin{frame}[plain]
+  \vfill
+  {\color{jtondarka}\Large\jtturn}\par
+  \vspace{12pt}
+  {\color{jtondark}\fontsize{27}{32}\selectfont\bfseries\raggedright #1\par}
+  \vfill
+}{%
+  \end{frame}
+  \endgroup
+}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  LEAN LISTINGS  (ASCII-only source, so pdflatex stays happy)
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\lstdefinelanguage{lean}{
+  morekeywords={theorem,lemma,def,abbrev,example,structure,instance,class,where,
+    by,fun,have,show,from,let,match,with,namespace,end,open,variable,
+    intro,exact,apply,simp,rfl,ring,unfold,positivity,sorry,Type,Prop,Sort,
+    induction,rw,at,
+    inductive,cases,Empty,Ne,Nat},
+  sensitive=true,
+  morecomment=[l]{--},
+  morecomment=[s]{/-}{-/},
+  morestring=[b]",
+}
+\lstset{
+  language=lean,
+  basicstyle=\ttfamily\small\color{jtslate},
+  keywordstyle=\bfseries\color{jttealink},
+  commentstyle=\itshape\color{jtgrey},
+  showstringspaces=false,
+  columns=fullflexible,
+  breaklines=false,
+  aboveskip=1pt, belowskip=1pt,
+}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Talk date; it is used by \date and the title slide.
+\newcommand{\jttalkdate}{November 2026}
+
+\title{LLMs and scientific integrity}
+\author{Joseph Tooby-Smith}
+\date{\jttalkdate}
+
+\begin{document}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%    TITLE
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+{
+\setbeamertemplate{background}{\jtBackgroundDark}
+\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+  \vfill
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.97\textwidth}
+      {\color{jtondarka}\rule{3.2cm}{2pt}}\par
+      \vspace{14pt}
+      {\color{jtondarkm}\bfseries\fontsize{8.5}{10.5}\selectfont
+        HEP Forum \;\textbullet\; \jttalkdate\par}
+      \vspace{14pt}
+      {\color{jtondark}\fontsize{46}{52}\selectfont\bfseries\raggedright
+        LLMs and scientific integrity\par}
+      \vspace{16pt}
+      {\color{jtondarkm}\rule{\linewidth}{0.5pt}}\par
+      \vspace{12pt}
+      {\color{jtondark}\fontsize{13}{16}\selectfont\bfseries Joseph Tooby-Smith\par}
+      \vspace{4pt}
+      {\color{jtondarkm}\jtmeta University of Bath\par}
+      \vspace{14pt}
+      {\color{jtondarkm}\jtmeta
+        \href{https://josephtoobysmith.com/}{%
+          \color{jtondarkm}josephtoobysmith.com}\par}
+    \end{column}
+  \end{columns}
+  \vfill
+\end{frame}
+}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  WHAT IS SCIENTIFIC INTEGRITY?
+%  Verbatim from UKHSA's "Framework for integrity and independence of
+%  UKHSA's science and research" (gov.uk, published 28 January 2026),
+%  Introduction > Scope.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\jtsetkicker{Scientific integrity}
+\begin{frame}{What is scientific integrity?}
+  \vfill
+  \begin{jtquote}[left=20pt,right=20pt,top=16pt,bottom=16pt]{jttealink}
+    {\fontsize{17}{24}\selectfont\color{jtslate}%
+      ``Scientific integrity is the adherence to a set of activities and
+      practices that ensure that scientific and research activities are
+      conducted, managed, communicated and used in ways that are
+      {\bfseries trustworthy}, {\bfseries ethical} and
+      {\bfseries responsible}.''\par}
+  \end{jtquote}
+  \vspace{6pt}
+  {\jtmeta\color{jtgrey}\raggedleft
+    \href{https://www.gov.uk/government/publications/framework-for-integrity-and-independence-of-ukhsas-science-and-research/framework-for-integrity-and-independence-of-ukhsas-science-and-research}{%
+      \color{jtgrey}www.gov.uk}\par}
+  \vfill
+  \note{Source: UKHSA, \emph{Framework for integrity and independence of
+    UKHSA's science and research}, published 28 January 2026.}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  THE OVERARCHING QUESTION  (the three words carry over from the definition)
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{The overarching question}
+  \vfill
+  \begin{jtquote}[left=20pt,right=20pt,top=18pt,bottom=18pt]{jttealink}
+    {\fontsize{20}{28}\selectfont\color{jtslate}%
+      With the rapid improvement of LLMs, how do we ensure our research is
+      {\bfseries\color{jttealink}trustworthy}, {\bfseries\color{jttealink}ethical},
+      and {\bfseries\color{jttealink}responsible}?\par}
+  \end{jtquote}
+  \vfill
+  \note{Say it would be unethical, and irresponsible for me to talk about
+    something I'm not an expert on.}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  THE FOCUS OF THIS TALK  (of the three, trust)
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{The focus of this talk}
+  \vfill
+  \begin{center}
+    {\fontsize{54}{60}\selectfont\bfseries\color{jttealink}Trust\par}
+  \end{center}
+  \vfill
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  WHAT DO WE PUT TRUST IN?  (the four things trust covers)
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% The four things we put trust in.  \jttrustlist{0} shows them all in full;
+% \jttrustlist{n} picks out item n and fades the rest.
+% #1 = highlighted item (0 for none), #2 number, #3 item
+\newcommand{\jttrustitem}[3]{{\fontsize{22}{34}\selectfont
+  \ifnum#1=0\relax
+    \makebox[1.6em][l]{\color{jttealink}\bfseries#2}{\color{jtslate}\bfseries#3}%
+  \else\ifnum#1=#2\relax
+    \makebox[1.6em][l]{\color{jttealink}\bfseries#2}{\color{jttealink}\bfseries#3}%
+  \else
+    \makebox[1.6em][l]{\color{jtgrey!45}\bfseries#2}{\color{jtgrey!45}\bfseries#3}%
+  \fi\fi\par}}
+\newcommand{\jttrustlist}[1]{%
+  \begin{center}
+  \begin{minipage}{0.55\textwidth}
+    \jttrustitem{#1}{1}{Correctness}
+    \jttrustitem{#1}{2}{Novelty}
+    \jttrustitem{#1}{3}{Human readability}
+    \jttrustitem{#1}{4}{Fair attribution}
+  \end{minipage}
+  \end{center}}
+\begin{frame}{What do we put trust in?}
+  \vfill
+  \jttrustlist{0}
+  \vfill
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  HISTORICALLY: TRUST BY AUTHORITY  (with a cartoon of peer review)
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{Historically\ldots}
+  \vfill
+  {\fontsize{16}{22}\selectfont\color{jtslate}%
+    Trust came through the principle of
+    {\bfseries\color{jttealink}``trust by authority''}.\par}
+  \vspace{4pt}
+  \begin{center}
+  \begin{tikzpicture}[
+      ic/.style={font=\fontsize{24}{24}\selectfont, text=jtslate,
+        inner sep=2pt},
+      who/.style={font=\scriptsize\bfseries, text=jtslate, inner sep=1pt},
+      flow/.style={-{Stealth[length=5pt]}, line width=1.1pt, color=jtgrey},
+      lab/.style={font=\scriptsize, text=jtgrey, inner sep=2pt},
+    ]
+    % the people
+    \node[ic] (author) at (0,0) {\faIcon{user-edit}};
+    \node[who, below=2pt of author] {Author};
+    \node[ic] (editor) at (4.6,0) {\faIcon{user-tie}};
+    \node[who, below=2pt of editor] {Editor};
+    \node[ic] (refs) at (4.6,1.75)
+      {\faIcon{user-graduate}\hspace{3pt}\faIcon{user-graduate}};
+    \node[who, above=2pt of refs] {Referees};
+    \node[ic, text=jttealink, font=\fontsize{30}{30}\selectfont]
+      (paper) at (9.6,0) {\faIcon{file-alt}};
+    \node[who, below=2pt of paper, text=jttealink] {Published};
+
+    % the journey of the paper
+    \draw[flow] (author) -- node[lab, above] {submits} (editor);
+    \draw[flow] ([xshift=-5pt]editor.north) -- node[lab, left] {sends out}
+      ([xshift=-5pt]refs.south);
+    \draw[flow] ([xshift=5pt]refs.south) -- node[lab, right] {reports}
+      ([xshift=5pt]editor.north);
+    \draw[flow] (editor) -- node[lab, above] {accepts} (paper);
+
+    % the journal's rubber stamp, coming down on the paper ...
+    \node[text=jtcopper, font=\fontsize{24}{24}\selectfont]
+      (stamp) at (9.6,1.75) {\faIcon{stamp}};
+    \node[font=\scriptsize\bfseries, text=jtcopperink, right=3pt of stamp,
+          align=left] {The journal's\\rubber stamp};
+    \foreach \dx in {-6pt,0pt,6pt}
+      \draw[jtcopper, line width=0.8pt]
+        ([xshift=\dx, yshift=-3pt]stamp.south) -- ++(0,-6pt);
+    % ... and the mark it leaves
+    \node[draw=jtcopper, double=white, double distance=1pt, line width=0.7pt,
+          rotate=-16, text=jtcopper, font=\fontsize{7.5}{8}\bfseries,
+          inner sep=2.5pt, fill=white, fill opacity=0.85, text opacity=1]
+      at ([xshift=12pt, yshift=-4pt]paper.center) {ACCEPTED};
+  \end{tikzpicture}
+  \end{center}
+  \vfill
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  ... INFORMALLY: TRUST BY REPUTATION  (same furniture as the last slide)
+%  No stamp this time: the paper is trusted because of who wrote it.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{\ldots informally}
+  \vfill
+  {\fontsize{16}{22}\selectfont\color{jtslate}%
+    We also have
+    {\bfseries\color{jttealink}``trust by reputation''}.\par}
+  \vspace{4pt}
+  \begin{center}
+  \begin{tikzpicture}[
+      ic/.style={font=\fontsize{24}{24}\selectfont, text=jtslate,
+        inner sep=2pt},
+      who/.style={font=\scriptsize\bfseries, text=jtslate, inner sep=1pt},
+      flow/.style={-{Stealth[length=5pt]}, line width=1.1pt, color=jtgrey},
+      lab/.style={font=\scriptsize, text=jtgrey, inner sep=2pt},
+    ]
+    % the well-known researcher, with a star for their name ...
+    \node[ic] (author) at (0,0) {\faIcon{user}};
+    \node[text=jtcopper, font=\fontsize{11}{11}\selectfont]
+      at ([xshift=-1pt, yshift=-1pt]author.north east) {\faIcon{star}};
+    \node[who, below=2pt of author, align=center]
+      {Well-known\\researcher};
+    % ... and their track record of past papers
+    \node[text=jtgrey, font=\fontsize{13}{13}\selectfont] (past) at (0,1.75)
+      {\faIcon{file-alt}\hspace{2pt}\faIcon{file-alt}\hspace{2pt}%
+       \faIcon{file-alt}\hspace{2pt}\faIcon{file-alt}};
+    \node[lab, above=1pt of past] {track record};
+    \draw[jtgrey!60, line width=0.8pt, dash pattern=on 2pt off 2pt]
+      (past.south) -- (author.north);
+
+    % the new paper: no journal, no stamp
+    \node[ic, font=\fontsize{30}{30}\selectfont] (paper) at (4.8,0)
+      {\faIcon{file-alt}};
+    \node[who, below=2pt of paper] {New paper};
+    \draw[flow] (author) -- node[lab, above] {posts} (paper);
+
+    % the community, who trust it because of the name on it
+    \node[ic, text=jttealink] (readers) at (9.6,0) {\faIcon{users}};
+    \node[who, below=2pt of readers, text=jttealink] {Community};
+    \draw[flow] (paper) -- node[lab, above] {reads} (readers);
+
+    % a thought bubble rising from the community
+    \fill[jtmist!40] ([xshift=6pt, yshift=6pt]readers.north) circle (2pt);
+    \fill[jtmist!40] ([xshift=12pt, yshift=14pt]readers.north) circle (3pt);
+    \node[fill=jtmist!40, rounded corners=8pt, inner xsep=8pt,
+          inner ysep=6pt, font=\scriptsize\bfseries, text=jttealink,
+          align=center] at ([xshift=30pt, yshift=38pt]readers.north)
+      {Big name,\\it must be right};
+  \end{tikzpicture}
+  \end{center}
+  \vfill
+\note{This is why the arXiv works.
+
+  This is much more prevalent in HEP than in other fields.}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  LLMS CAUSE TWO PROBLEMS  (a turn, so no title: the sentence is the slide)
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}
+  \vfill
+  \begin{center}
+    {\fontsize{30}{38}\selectfont\color{jtslate}%
+      {\bfseries LLMs} cause {\bfseries\color{jtcopper}two problems}
+      with this\ldots\par}
+  \end{center}
+  \vfill
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  PROBLEM 1: THE PARTIES PROBLEM
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% A faded person with an LLM (a copper robot) in front of them.  For use
+% inside a tikzpicture with the ic and bot styles.  #1 node name  #2 position
+\newcommand{\jtparty}[2]{%
+  \node[ic] (#1) at (#2) {\faIcon{user}};
+  \node[bot] at ([xshift=9pt, yshift=-4pt]#1.center) {\faIcon{robot}};}
+\begin{frame}{Problem 1: The parties problem}
+  \vfill
+  \begin{jtquote}[left=16pt,right=16pt,top=7pt,bottom=7pt,after skip=2pt]{jtcopper}
+    {\fontsize{13.5}{18}\selectfont\color{jtslate}%
+      LLMs are widespread and can {\bfseries read}, {\bfseries write} and
+      {\bfseries review} papers: we can no longer assume the parties
+      involved had \mbox{\bfseries\color{jtcopperink}significant input}.\par}
+  \end{jtquote}
+  \vspace{-4pt}
+  % Both cartoons from before -- trust by authority, trust by reputation --
+  % but each party is faded, with an LLM (a copper robot) doing the work.
+  \begin{center}
+  \begin{tikzpicture}[
+      ic/.style={font=\fontsize{19}{19}\selectfont, text=jtgrey!45,
+        inner sep=2pt},
+      bot/.style={font=\fontsize{12}{12}\selectfont, text=jtcopper,
+        inner sep=0pt},
+      who/.style={font=\scriptsize\bfseries, text=jtslate, inner sep=1pt},
+      act/.style={font=\scriptsize, text=jtcopperink},
+      head/.style={font=\footnotesize\bfseries, text=jttealink},
+      flow/.style={-{Stealth[length=4.5pt]}, line width=1.0pt, color=jtgrey},
+      lab/.style={font=\tiny, text=jtgrey, inner sep=2pt},
+      query/.style={text=jtcopper, font=\fontsize{18}{18}\selectfont\bfseries},
+    ]
+    %%% left: trust by authority
+    \node[head] at (2.6,2.0) {Trust by authority};
+    \jtparty{author}{0,0}
+    \node[who, below=3pt of author, align=center]
+      {Author\\[-1pt]{\normalfont\color{jtcopperink}writes}};
+    \node[ic, text=jtslate] (editor) at (2.5,0) {\faIcon{user-tie}};
+    \node[who, below=3pt of editor] {Editor};
+    \node[ic] (refs) at (2.5,1.2) {\faIcon{user}\hspace{8pt}\faIcon{user}};
+    \node[bot] at ([xshift=-2pt, yshift=-4pt]refs.center) {\faIcon{robot}};
+    \node[bot] at ([xshift=18pt, yshift=-4pt]refs.center) {\faIcon{robot}};
+    \node[who, right=3pt of refs, align=left]
+      {Referees\\[-1pt]{\normalfont\color{jtcopperink}review}};
+    \node[ic, text=jttealink, font=\fontsize{23}{23}\selectfont]
+      (paper) at (5.2,0) {\faIcon{file-alt}};
+    \node[who, below=3pt of paper, text=jttealink] {Published};
+    \node[draw=jtcopper, double=white, double distance=1pt, line width=0.6pt,
+          rotate=-16, text=jtcopper, font=\fontsize{6}{6.5}\bfseries,
+          inner sep=1.8pt, fill=white, fill opacity=0.85, text opacity=1]
+      at ([xshift=9pt, yshift=-3pt]paper.center) {ACCEPTED};
+    \node[query] at ([xshift=-10pt, yshift=6pt]paper.north west) {?};
+    \draw[flow] ([xshift=9pt]author.east) -- (editor);
+    \draw[flow] ([xshift=-7pt]editor.north) -- ([xshift=-7pt]refs.south);
+    \draw[flow] ([xshift=7pt]refs.south) -- ([xshift=7pt]editor.north);
+    \draw[flow] (editor) -- (paper);
+
+    % between the two
+    \draw[jtrule, line width=0.6pt] (6.75,-0.85) -- (6.75,2.15);
+
+    %%% right: trust by reputation
+    \node[head] at (10.4,2.0) {Trust by reputation};
+    \jtparty{researcher}{8.3,0}
+    \node[text=jtcopper!60, font=\fontsize{9}{9}\selectfont]
+      at ([xshift=-4pt, yshift=-1pt]researcher.north east) {\faIcon{star}};
+    \node[who, below=3pt of researcher, align=center]
+      {Big name\\[-1pt]{\normalfont\color{jtcopperink}writes}};
+    \node[ic, text=jtslate, font=\fontsize{23}{23}\selectfont]
+      (newpaper) at (10.35,0) {\faIcon{file-alt}};
+    \node[who, below=3pt of newpaper] {New paper};
+    \node[query] at ([xshift=-10pt, yshift=6pt]newpaper.north west) {?};
+    \node[ic, text=jttealink] (community) at (12.4,0) {\faIcon{users}};
+    \node[who, below=3pt of community, text=jttealink] {Community};
+    \fill[jtmist!40] ([xshift=4pt, yshift=5pt]community.north) circle (1.6pt);
+    \fill[jtmist!40] ([xshift=8pt, yshift=11pt]community.north) circle (2.4pt);
+    \node[fill=jtmist!40, rounded corners=6pt, inner xsep=5pt, inner ysep=4pt,
+          font=\tiny\bfseries, text=jttealink, align=center]
+      at ([xshift=6pt, yshift=26pt]community.north)
+      {Big name,\\must be right};
+    \draw[flow] ([xshift=9pt]researcher.east) -- (newpaper);
+    \draw[flow] (newpaper) -- (community);
+  \end{tikzpicture}
+  \end{center}
+  \vfill
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  PROBLEM 2: THE SCALING PROBLEM  (same furniture as Problem 1)
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{Problem 2: The scaling problem}
+  \vfill
+  \begin{jtquote}[left=16pt,right=16pt,top=7pt,bottom=7pt,after skip=2pt]{jtcopper}
+    {\fontsize{13.5}{18}\selectfont\color{jtslate}%
+      LLMs can produce outputs at a {\bfseries much faster rate} than
+      humans can, meaning the {\bfseries scale} of results needing to,
+      e.g., be peer-reviewed
+      \mbox{{\bfseries\color{jtcopperink}goes up dramatically}}.\par}
+  \end{jtquote}
+  % A trickle from a human against a flood from an LLM, both arriving at
+  % the same referee.
+  \begin{center}
+  \begin{tikzpicture}[
+      ic/.style={font=\fontsize{20}{20}\selectfont, text=jtslate,
+        inner sep=2pt},
+      doc/.style={font=\fontsize{9}{9}\selectfont, text=jtgrey,
+        inner sep=0pt},
+      who/.style={font=\scriptsize\bfseries, text=jtslate, inner sep=1pt},
+      flow/.style={-{Stealth[length=4.5pt]}, line width=1.0pt, color=jtgrey},
+      note/.style={font=\scriptsize\bfseries, align=left},
+    ]
+    %%% top row: a human writes at human speed
+    \node[ic] (human) at (0,1.45) {\faIcon{user-edit}};
+    \node[who, left=4pt of human] {Human};
+    \node[doc, font=\fontsize{13}{13}\selectfont] (one) at (3.6,1.45)
+      {\faIcon{file-alt}};
+    \node[ic] (ref1) at (7.2,1.45) {\faIcon{user-graduate}};
+    \node[text=jttealink, font=\fontsize{11}{11}\selectfont]
+      at ([xshift=-1pt, yshift=-1pt]ref1.north east) {\faIcon{check-circle}};
+    \node[note, text=jttealink, right=6pt of ref1] {Referee keeps up};
+    \draw[flow] (human) -- (one);
+    \draw[flow] (one) -- (ref1);
+
+    %%% bottom row: an LLM writes at machine speed
+    \node[ic, text=jtcopper] (bot) at (0,0) {\faIcon{robot}};
+    \node[who, left=4pt of bot, text=jtcopperink] {LLM};
+    % the pile: a staggered heap of papers
+    \foreach \col in {0,...,6}
+      \foreach \row in {0,1,2}
+        \node[doc] at ({2.45+0.33*\col+0.165*mod(\row,2)}, {-0.33+0.33*\row})
+          {\faIcon{file-alt}};
+    \node[ic] (ref2) at (7.2,0) {\faIcon{user-graduate}};
+    % papers spilling onto the referee
+    \foreach \dx/\dy/\r in {-18pt/9pt/18, -13pt/-8pt/-14, 12pt/12pt/-20,
+                            14pt/-7pt/12}
+      \node[doc, text=jtgrey!80, rotate=\r]
+        at ([xshift=\dx, yshift=\dy]ref2.center) {\faIcon{file-alt}};
+    \node[text=jtcopper, font=\fontsize{15}{15}\selectfont\bfseries]
+      at ([xshift=4pt, yshift=3pt]ref2.north east) {!};
+    \node[note, text=jtcopperink, right=14pt of ref2]
+      {Same referee,\\far more to check};
+    \draw[flow] (bot) -- (2.25,0);
+    \draw[flow] (5.0,0) -- ([xshift=-14pt]ref2.west);
+  \end{tikzpicture}
+  \end{center}
+  \vfill
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  EVEN PARTIAL SOLUTIONS WOULD HELP  (a turn, so no title)
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}
+  \vfill
+  \begin{center}
+    {\fontsize{30}{38}\selectfont\color{jtslate}%
+      Even {\bfseries\color{jttealink}partial solutions} to this problem
+      would help!\par}
+  \end{center}
+  \vfill
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  THE EASY SOLUTION: TRUST BY LLM AUTHORITY
+%  A spoof of the "Historically..." cartoon: robots all the way along, the
+%  referee is sycophantic, and the stamp still comes down.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{The easy solution\ldots}
+  \vfill
+  {\fontsize{16}{22}\selectfont\color{jtslate}%
+    Trust by {\bfseries\color{jtcopper}``LLM authority''}.\par}
+  \vspace{4pt}
+  \begin{center}
+  \begin{tikzpicture}[
+      ic/.style={font=\fontsize{24}{24}\selectfont, text=jtcopper,
+        inner sep=2pt},
+      who/.style={font=\scriptsize\bfseries, text=jtslate, inner sep=1pt},
+      flow/.style={-{Stealth[length=5pt]}, line width=1.1pt, color=jtgrey},
+      lab/.style={font=\scriptsize, text=jtgrey, inner sep=2pt},
+      speech/.style={draw=jtcopper, line width=0.8pt, fill=white,
+        rounded corners=6pt, inner xsep=6pt, inner ysep=4pt,
+        font=\scriptsize\bfseries, text=jtcopperink, align=center},
+      thought/.style={fill=jtmist!40, rounded corners=8pt, inner xsep=7pt,
+        inner ysep=5pt, font=\scriptsize\bfseries, text=jttealink,
+        align=center},
+    ]
+    % the LLM author
+    \node[ic] (author) at (0,0) {\faIcon{robot}};
+    \node[who, below=2pt of author] {LLM author};
+
+    % the LLM referee, in a mortarboard, agreeing
+    \node[ic] (ref) at (3.9,0) {\faIcon{robot}};
+    \node[text=jtslate, font=\fontsize{15}{15}\selectfont]
+      at ([yshift=-3pt]ref.north) {\faIcon{graduation-cap}};
+    \node[who, below=2pt of ref] {LLM referee};
+    \node[speech] (yes) at ([xshift=-6pt, yshift=34pt]ref.north)
+      {You're absolutely right!};
+    \draw[jtcopper, line width=0.8pt, fill=white]
+      ([xshift=-4pt]yes.south) -- ([xshift=2pt, yshift=8pt]ref.north)
+      -- ([xshift=4pt]yes.south);
+
+    % the paper, stamped all the same
+    \node[ic, text=jttealink, font=\fontsize{30}{30}\selectfont]
+      (paper) at (7.6,0) {\faIcon{file-alt}};
+    \node[who, below=2pt of paper, text=jttealink] {Published};
+    \node[draw=jtcopper, double=white, double distance=1pt, line width=0.7pt,
+          rotate=-16, text=jtcopper, font=\fontsize{7.5}{8}\bfseries,
+          inner sep=2.5pt, fill=white, fill opacity=0.85, text opacity=1]
+      at ([xshift=12pt, yshift=-4pt]paper.center) {ACCEPTED};
+
+    % the community, who now trust the machine
+    \node[ic, text=jttealink] (community) at (11.2,0) {\faIcon{users}};
+    \node[who, below=2pt of community, text=jttealink] {Community};
+    \fill[jtmist!40] ([xshift=5pt, yshift=6pt]community.north) circle (2pt);
+    \fill[jtmist!40] ([xshift=10pt, yshift=14pt]community.north) circle (3pt);
+    \node[thought] at ([xshift=14pt, yshift=36pt]community.north)
+      {An AI checked it,\\must be right};
+
+    \draw[flow] (author) -- node[lab, above] {submits} (ref);
+    \draw[flow] (ref) -- node[lab, above] {accepts} (paper);
+    \draw[flow] (paper) -- node[lab, above] {reads} (community);
+  \end{tikzpicture}
+  \end{center}
+  \vfill
+\note{Ask the audience: who finds this satisfactory?}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  THE "BETTER" SOLUTION: MAKE TRUST MANIFEST
+%  The answer to "The easy solution...": the LLM does the hard work of
+%  showing its evidence, and the human checks it for themselves.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{The ``better'' solution\ldots}
+  \vfill
+  {\fontsize{16}{22}\selectfont\color{jtslate}%
+    Get the LLMs to {\bfseries put the effort in} to make trust
+    \mbox{{\bfseries\color{jttealink}manifest to humans}!}\par}
+  \vspace{4pt}
+  \begin{center}
+  \begin{tikzpicture}[
+      ic/.style={font=\fontsize{24}{24}\selectfont, text=jtslate,
+        inner sep=2pt},
+      who/.style={font=\scriptsize\bfseries, text=jtslate, inner sep=1pt},
+      flow/.style={-{Stealth[length=5pt]}, line width=1.1pt, color=jtgrey},
+      lab/.style={font=\scriptsize, text=jtgrey, inner sep=2pt},
+      thought/.style={fill=jtmist!40, rounded corners=8pt, inner xsep=7pt,
+        inner ysep=5pt, font=\scriptsize\bfseries, text=jttealink,
+        align=center},
+    ]
+    % the LLM, working hard
+    \node[ic, text=jtcopper] (bot) at (0,0) {\faIcon{robot}};
+    \foreach \dx/\dy/\r in {-15pt/10pt/20, 15pt/12pt/-20, 18pt/2pt/-30}
+      \node[text=jtcopper!70, font=\fontsize{7}{7}\selectfont, rotate=\r]
+        at ([xshift=\dx, yshift=\dy]bot.center) {\faIcon{tint}};
+    \node[who, below=2pt of bot, align=center, text=jtcopperink]
+      {LLM\\[-1pt]{\normalfont does the work}};
+
+    % the paper, with its evidence laid out beside it
+    \node[ic, font=\fontsize{30}{30}\selectfont] (paper) at (4.0,0)
+      {\faIcon{file-alt}};
+    \node[who, below=2pt of paper] {Paper};
+    \node[draw=jttealink, line width=0.8pt, fill=jtmist!28, inner sep=5pt,
+          font=\scriptsize, text=jtslate, align=left,
+          right=8pt of paper] (evidence)
+      {{\color{jttealink}\faIcon{check-double}}\;checks\\[1pt]
+       {\color{jttealink}\faIcon{code}}\;code\\[1pt]
+       {\color{jttealink}\faIcon{database}}\;data\\[1pt]
+       {\color{jttealink}\faIcon{list-ol}}\;every step};
+    \node[lab, above=1pt of evidence, text=jttealink, font=\scriptsize\bfseries]
+      {the evidence};
+
+    % the human, checking for themselves
+    \node[ic, text=jttealink] (human) at (9.9,0) {\faIcon{user}};
+    \node[text=jttealink, font=\fontsize{14}{14}\selectfont]
+      at ([xshift=-14pt, yshift=-2pt]human.center) {\faIcon{search}};
+    \node[who, below=2pt of human, text=jttealink] {Human};
+    \fill[jtmist!40] ([xshift=5pt, yshift=6pt]human.north) circle (2pt);
+    \fill[jtmist!40] ([xshift=10pt, yshift=14pt]human.north) circle (3pt);
+    \node[thought] at ([xshift=14pt, yshift=36pt]human.north)
+      {I can see for myself\\why it's right};
+
+    \draw[flow] (bot) -- node[lab, above] {shows its work} (paper);
+    \draw[flow] (evidence) -- node[lab, above] {checks} ([xshift=-24pt]human.west);
+  \end{tikzpicture}
+  \end{center}
+  \vfill
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  ONE WAY WE CAN DO THAT: AN INTERACTIVE THEOREM PROVER
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{One way we can do that\ldots}
+  \vfill
+  \begin{jtquote}[left=20pt,right=20pt,top=18pt,bottom=18pt]{jttealink}
+    {\fontsize{20}{28}\selectfont\color{jtslate}%
+      Make the LLMs write their results in an
+      {\bfseries\color{jttealink}interactive theorem prover}!\par}
+  \end{jtquote}
+  \vfill
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  HOW DOES THIS GIVE US TRUST?  (the usual ITP definition, as in
+%  ../BathMath26 and ../Sussex2026)
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{How does this give us trust\ldots}
+  \vfill
+  {\color{jttealink}\jtlabel{Interactive theorem prover}\par}
+  \vspace{6pt}
+  \begin{jtquote}[left=20pt,right=20pt,top=16pt,bottom=16pt]{jttealink}
+    {\fontsize{17}{24}\selectfont\color{jtslate}%
+      A programming language in which you can write mathematical definitions,
+      theorems, and their proofs, with mathematical
+      {\bfseries correctness} and {\bfseries consistency} guaranteed.\par}
+  \end{jtquote}
+  \vfill
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  THE FOUR MAIN ITPS  (from ../BathMath26, unchanged)
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{The four main interactive theorem provers}
+  \vfill
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.22\textwidth}\jtstack{jtgrey}{Rocq}{}\end{column}
+    \hfill
+    \begin{column}{0.22\textwidth}\jtstack{jtgrey}{Isabelle/\allowbreak HOL}{}\end{column}
+    \hfill
+    \begin{column}{0.22\textwidth}\jtstack{jttealink}{Lean}{}\end{column}
+    \hfill
+    \begin{column}{0.22\textwidth}\jtstack{jtgrey}{Agda}{}\end{column}
+  \end{columns}
+
+  \vspace{22pt}
+  {\color{jtgrey}This talk is in {\bfseries\color{jttealink}Lean}.\par}
+  \vfill
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  YOU MAY HAVE HEARD OF LEAN...  (the usual "Advances in AI" slide, from
+%  ../BathMath26 and ../Sussex2026, with two cards replaced)
+%  Riemann hypothesis: Levent Alpoge, with a non-public Claude, released
+%    20 Nov 2026 as a 17-million-line Lean library; certified by the Lean FRO
+%    and Mathlib Initiative, 21 Nov 2026
+%    (leanprover-community.github.io/blog/posts/riemann-hypothesis/; BBC News).
+%  VP != VNP: github.com/anthropics/formal-math/tree/main/vp-vnp, committed
+%    23 Nov 2026; paper and Lean proof written by AI, not human-checked.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{You may have heard of Lean\ldots}
+  \vfill
+  \begin{columns}[T,onlytextwidth]
+
+    \begin{column}{0.475\textwidth}
+      \begin{jtblockh}[top=6pt,bottom=6pt]{jtcopper}{July 2026}{news}
+        {\fontsize{13}{17}\selectfont\bfseries\color{jtslate}
+          The Jacobian conjecture\par}
+        \vspace{4pt}
+        {\jtbody\color{jtslate}Keller, 1939. Counterexample in $\mathbb{C}^{3}$.\par}
+        \vfill
+        {\jtmeta\color{jtgrey}Alp\"oge, with Claude Fable 5\par}
+      \end{jtblockh}
+    \end{column}
+
+    \begin{column}{0.475\textwidth}
+      \begin{jtblockh}[top=6pt,bottom=6pt]{jtcopper}{September 2026}{news}
+        {\fontsize{13}{17}\selectfont\bfseries\color{jtslate}
+          Navier--Stokes problem\par}
+        \vspace{4pt}
+        {\jtbody\color{jtslate}Finite time blow-up.\par}
+        \vfill
+        {\jtmeta\color{jtgrey}AI models\par}
+      \end{jtblockh}
+    \end{column}
+
+  \end{columns}
+  \vspace{2pt}
+  \begin{columns}[T,onlytextwidth]
+
+    \begin{column}{0.475\textwidth}
+      \begin{jtblockh}[top=6pt,bottom=6pt]{jtcopper}{November 2026}{news}
+        {\fontsize{13}{17}\selectfont\bfseries\color{jtslate}
+          The Riemann hypothesis\par}
+        \vspace{4pt}
+        {\jtbody\color{jtslate}Riemann, 1859. 17 million lines of Lean.\par}
+        \vfill
+        {\jtmeta\color{jtgrey}Alp\"oge, with an internal Claude model\par}
+      \end{jtblockh}
+    \end{column}
+
+    \begin{column}{0.475\textwidth}
+      \begin{jtblockh}[top=6pt,bottom=6pt]{jtcopper}{November 2026}{news}
+        {\fontsize{13}{17}\selectfont\bfseries\color{jtslate}
+          VP $\neq$ VNP\par}
+        \vspace{4pt}
+        {\jtbody\color{jtslate}Over every field. Not human-checked.\par}
+        \vfill
+        {\jtmeta\color{jtgrey}Anthropic, internal Claude model\par}
+      \end{jtblockh}
+    \end{column}
+
+  \end{columns}
+  \vfill
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  A RAPID OVERVIEW OF LEAN  (from ../BathMath26, unchanged)
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]{A rapid overview of Lean}
+  % densest slide in the deck: the listing is set a step down
+  \lstset{basicstyle=\ttfamily\footnotesize\color{jtslate}}
+  \vfill
+  \begin{columns}[T,onlytextwidth]
+
+    \begin{column}{0.455\textwidth}
+      \begin{jtblockcap}[top=4pt,bottom=3pt]{jtslate}{Proof compiler}
+        {\jtbody\color{jtslate}Definitions, theorems, proofs\par
+         \vspace{2pt}
+         {\color{jtcopper}$\longrightarrow$}\;
+         \textbf{consistency \& correctness, guaranteed}\par}
+      \end{jtblockcap}
+
+      \begin{jtblockcap}[top=4pt,bottom=3pt]{jttealink}{Built on type theory}
+        {\jtbody\color{jtslate}Lean knows the \textbf{type} of everything, and
+         checks that things have the type expected.\par}
+        \vspace{1pt}
+        {\centering\jtbody
+          $\underbrace{p}_{\text{proof}}\,:\,\underbrace{P}_{\text{theorem}}
+           \qquad
+           \underbrace{7}_{\text{term}}\,:\,\underbrace{\mathbb{N}}_{\text{type}}$\par}
+      \end{jtblockcap}
+    \end{column}
+
+    \begin{column}{0.515\textwidth}
+      \begin{jtblockcap}[top=5pt,bottom=3pt]{jtcopper}{An example}
+\begin{lstlisting}
+def energy (m v : Real) : Real :=
+  m * v ^ 2 / 2
+
+theorem energy_nonneg
+    (m v : Real) (hm : 0 <= m) :
+    0 <= energy m v := by
+  unfold energy
+  positivity
+\end{lstlisting}
+      \end{jtblockcap}
+      \vspace{1pt}
+      {\fontsize{7.2}{8.6}\selectfont\color{jtgrey}%
+        \href{https://live.lean-lang.org/\#codez=JYWwDg9gTgLgBAWQIYwBYBtgCMBQP0CmIIScwAdgMYTkDOwtMB5MA\%2BmgdEXABSkBccQCSEASl4AzOIMCohHEBJhHGljBkgLxwB6rAE84taFF15CxUgHcoNAObtUnKN0EAGOOoBMUrbv1RDcY0QkcNS\%2BBJRsHFwgvKRYwVLCyjFwANRwcWmUIgB6ACyuOHBFxUh5qellmXmFxUVpuQBUpQDMDRlwjS0NlDW19U1t2c3ljVhD3b3F\%2FUjdQyNts82TdXAAbE3ZboMeaeulW5Sb5etjB5vL5QCMW\%2FsLlFc3290PA1izHvxeNVAUVnjkNGo4AArjAkFhCHAACYESTMAhQKy6HjRABuCQASgQkOgklicZ4atEGnB0dk4B4APQUmo4SIOaLwxHaVgA8jkAhWXhozHY3G8VDRZxwAA86hAyhqLjFcCZSLgPM\%2B6W0NWB5HEEHQUNlHOZNUg9BgwFRwBg2iAA}%
+          {\color{jtgrey}Open this example in the live editor}\par}
+    \end{column}
+
+  \end{columns}
+  \vfill
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  WHAT LEAN LOOKS LIKE  (two slides; they stand in for the live demo)
+%  One file, Example.lean, shown in two halves with its real line numbers.
+%  The messages are Lean's own, from running the file against Mathlib
+%  (Lean v4.36.0-rc1, 24 Nov 2026): an error at 3:53 and a sorry warning on
+%  the name at 5:6.  correct_theorem and energy_nonneg give no messages.
+%  Each declaration is its own listing so the gaps between them can be
+%  thinner than a blank line.  \jtm drops a named remember-picture
+%  coordinate into the code, and the squiggles and leaders hang off those.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\definecolor{jterr} {HTML}{B3261E}   % Lean error red
+\definecolor{jtwarn}{HTML}{9A6200}   % Lean warning amber, text-safe
+\definecolor{jtok}  {HTML}{2E7D32}   % proved green
+\newcommand{\jtm}[1]{\tikz[remember picture,overlay]\coordinate(#1);}
+\newcommand{\jtleanurl}{https://live.lean-lang.org/\#code=import\%20Mathlib\%0A\%0Alemma\%20inconsistent_theorem\%20\%28a\%20\%3A\%20\%E2\%84\%A4\%29\%20\%28f\%20\%3A\%20\%E2\%84\%95\%20\%E2\%86\%92\%20\%E2\%84\%95\%29\%20\%3A\%20f\%20\%3D\%20a\%20\%3A\%3D\%20by\%20sorry\%0A\%0Alemma\%20wrong_theorem\%20\%3A\%200\%20\%3D\%202\%20\%3A\%3D\%20by\%20sorry\%0A\%0Alemma\%20correct_theorem\%20\%28a\%20b\%20c\%20\%3A\%20\%E2\%84\%A4\%29\%20\%3A\%20\%28a\%20\%2B\%20b\%20\%2B\%20c\%29\%5E4\%20\%3D\%0A\%20\%20\%20\%20\%20\%20a\%5E4\%20\%2B\%20b\%5E4\%20\%2B\%20c\%5E4\%0A\%20\%20\%20\%20\%20\%20\%2B\%204\%2Aa\%5E3\%2Ab\%20\%2B\%204\%2Aa\%5E3\%2Ac\%0A\%20\%20\%20\%20\%20\%20\%2B\%204\%2Aa\%2Ab\%5E3\%20\%2B\%204\%2Ab\%5E3\%2Ac\%0A\%20\%20\%20\%20\%20\%20\%2B\%204\%2Aa\%2Ac\%5E3\%20\%2B\%204\%2Ab\%2Ac\%5E3\%0A\%20\%20\%20\%20\%20\%20\%2B\%206\%2Aa\%5E2\%2Ab\%5E2\%20\%2B\%206\%2Aa\%5E2\%2Ac\%5E2\%20\%2B\%206\%2Ab\%5E2\%2Ac\%5E2\%0A\%20\%20\%20\%20\%20\%20\%2B\%2012\%2Aa\%5E2\%2Ab\%2Ac\%20\%2B\%2012\%2Aa\%2Ab\%5E2\%2Ac\%20\%2B\%2012\%2Aa\%2Ab\%2Ac\%5E2\%20\%3A\%3D\%20by\%0A\%20\%20ring\%0A\%0Anoncomputable\%20def\%20energy\%20\%28m\%20v\%20\%3A\%20Real\%29\%20\%3A\%20Real\%20\%3A\%3D\%0A\%20\%20m\%20\%2A\%20v\%20\%5E\%202\%20\%2F\%202\%0A\%0Atheorem\%20energy_nonneg\%20\%28m\%20v\%20\%3A\%20Real\%29\%20\%28hm\%20\%3A\%200\%20\%3C\%3D\%20m\%29\%20\%3A\%0A\%20\%200\%20\%3C\%3D\%20energy\%20m\%20v\%20\%3A\%3D\%20by\%0A\%20\%20unfold\%20energy\%0A\%20\%20positivity\%0A}
+% The editor panel.  #1 = listing font size, #2 = first line of this half.
+\newtcolorbox{jteditor}[1][]{enhanced, colback=white, colframe=jtrule,
+  boxrule=0.6pt, arc=2pt, left=17pt, right=6pt, top=4pt, bottom=5pt,
+  colbacktitle=jtpaper, coltitle=jtgrey, toptitle=1.5pt, bottomtitle=1.5pt,
+  title={\ttfamily\fontsize{7}{8}\selectfont Example.lean\hfill
+    \sffamily\href{\jtleanurl}{\color{jttealink}open in the live editor
+    {\tiny\faIcon{external-link-alt}}}}, #1}
+% Lean's listing style for these two slides: tactics copper, sorry amber,
+% grey line numbers in the editor gutter.
+\lstdefinestyle{jtdemo}{
+  escapeinside={(*}{*)},
+  morekeywords={import,noncomputable},
+  deletekeywords={ring,unfold,positivity,sorry},
+  morekeywords=[2]{ring,unfold,positivity},
+  keywordstyle=[2]\bfseries\color{jtcopper},
+  morekeywords=[3]{sorry},
+  keywordstyle=[3]\bfseries\color{jtwarn},
+  numbers=left, numbersep=8pt,
+  numberstyle=\fontsize{6}{7}\selectfont\color{jtgrey!60},
+  aboveskip=0pt, belowskip=0pt}
+% A Lean message under its line.  #1 colour, #2 icon, #3 Lean's text,
+% #4 what it means.
+\newcommand{\jtleanmsg}[4]{%
+  \begin{tcolorbox}[enhanced, colback=#1!6, colframe=#1, boxrule=0pt,
+      leftrule=2pt, arc=0pt, left=6pt, right=6pt, top=3pt, bottom=3pt,
+      before skip=3pt, after skip=0pt]
+    {\color{#1}\ttfamily\fontsize{7.8}{9.6}\selectfont\faIcon{#2}\; #3\par}
+    \vspace{1.5pt}
+    {\fontsize{9}{11}\selectfont\color{jtslate}#4\par}
+  \end{tcolorbox}}
+
+\begin{frame}[fragile]{What Lean looks like: mistakes}
+  \lstset{style=jtdemo,
+    basicstyle=\ttfamily\fontsize{8.6}{10.6}\selectfont\color{jtslate}}
+  \vfill
+  \begin{jteditor}
+\begin{lstlisting}
+import Mathlib
+\end{lstlisting}
+\vspace{6pt}
+\begin{lstlisting}[firstnumber=3]
+lemma inconsistent_theorem (a : (*$\mathbb{Z}$*)) (f : (*$\mathbb{N}$*) (*$\to$*) (*$\mathbb{N}$*)) : f = (*\jtm{ld-ea}*)a(*\jtm{ld-eb}*) := by sorry
+\end{lstlisting}
+    \jtleanmsg{jterr}{times-circle}{error: Type mismatch: a has type
+      $\mathbb{Z}$ but is expected to have type $\mathbb{N}\to\mathbb{N}$}
+      {The statement {\bfseries does not make sense}, so Lean rejects it.}
+\vspace{6pt}
+\begin{lstlisting}[firstnumber=5]
+lemma (*\jtm{ld-wa}*)wrong_theorem(*\jtm{ld-wb}*) : 0 = 2 := by sorry
+\end{lstlisting}
+    \jtleanmsg{jtwarn}{exclamation-triangle}{warning: declaration uses
+      \textasciigrave sorry\textasciigrave}
+      {The statement makes sense, but is {\bfseries false}: no proof will
+       ever be accepted.}
+  \end{jteditor}
+  \vfill
+  \begin{tikzpicture}[remember picture, overlay,
+      squig/.style={draw=#1, line width=0.8pt, decorate,
+        decoration={snake, amplitude=0.6pt, segment length=3pt}}]
+    \draw[squig=jterr]  ($(ld-ea)+(0,-2pt)$) -- ($(ld-eb)+(0,-2pt)$);
+    \draw[squig=jtwarn] ($(ld-wa)+(0,-2pt)$) -- ($(ld-wb)+(0,-2pt)$);
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}[fragile]{What Lean looks like: proofs}
+  \lstset{style=jtdemo,
+    basicstyle=\ttfamily\fontsize{7}{8.1}\selectfont\color{jtslate}}
+  \vfill
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.6\textwidth}
+      \begin{jteditor}
+\begin{lstlisting}[firstnumber=7]
+lemma correct_theorem (a b c : (*$\mathbb{Z}$*)) : (a + b + c)^4 =(*\jtm{ld-c7}*)
+      a^4 + b^4 + c^4
+      + 4*a^3*b + 4*a^3*c
+      + 4*a*b^3 + 4*b^3*c
+      + 4*a*c^3 + 4*b*c^3
+      + 6*a^2*b^2 + 6*a^2*c^2 + 6*b^2*c^2
+      + 12*a^2*b*c + 12*a*b^2*c + 12*a*b*c^2 := by
+  ring(*\jtm{ld-e3}*)
+\end{lstlisting}
+\vspace{4pt}
+\begin{lstlisting}[firstnumber=16]
+noncomputable def energy (m v : Real) : Real :=(*\jtm{ld-d}*)
+  m * v ^ 2 / 2
+\end{lstlisting}
+\vspace{4pt}
+\begin{lstlisting}[firstnumber=19]
+theorem energy_nonneg (m v : Real) (hm : 0 <= m) :
+  0 <= energy m v := by
+  unfold energy
+  positivity(*\jtm{ld-e4}*)
+\end{lstlisting}
+      \end{jteditor}
+    \end{column}
+    \begin{column}{0.37\textwidth}
+      \jtm{ld-R}
+    \end{column}
+  \end{columns}
+  \vfill
+  \begin{tikzpicture}[remember picture, overlay,
+      msg/.style={draw=none, fill=#1!6, text width=0.37\textwidth-12pt,
+        inner sep=4pt, align=left,
+        path picture={\fill[#1] (path picture bounding box.north west)
+          rectangle ([xshift=2pt]path picture bounding box.south west);}},
+      lead/.style={draw=#1, line width=0.6pt, densely dotted}]
+    \node[msg=jtok, anchor=west] (m3) at ($(ld-R |- ld-c7)+(0,2.4pt)$)
+      {{\color{jtok}\bfseries\fontsize{8.5}{10}\selectfont
+         \faIcon{check-circle}\; No messages: proved\par}
+       \vspace{2pt}
+       {\fontsize{8.5}{10.5}\selectfont\color{jtslate}{\ttfamily\bfseries\color{jtcopper}ring} does the algebra.\par}};
+    \node[msg=jttealink, anchor=west] (md) at ($(ld-R |- ld-d)+(0,-5pt)$)
+      {{\color{jttealink}\bfseries\fontsize{8.5}{10}\selectfont
+         \faIcon{code}\; A definition\par}
+       \vspace{2pt}
+       {\fontsize{8.5}{10.5}\selectfont\color{jtslate}Kinetic energy,
+        $\tfrac12 m v^2$.\par}};
+    \node[msg=jtok, anchor=south west] (m4) at ($(ld-R |- ld-e4)+(0,-7pt)$)
+      {{\color{jtok}\bfseries\fontsize{8.5}{10}\selectfont
+         \faIcon{check-circle}\; No messages: proved\par}
+       \vspace{2pt}
+       {\fontsize{8.5}{10.5}\selectfont\color{jtslate}{\ttfamily\bfseries\color{jtcopper}unfold}, then {\ttfamily\bfseries\color{jtcopper}positivity}.\par}};
+    \draw[lead=jtok]      ($(ld-c7)+(3pt,2.4pt)$) -- ($(m3.west |- ld-c7)+(0,2.4pt)$);
+    \draw[lead=jttealink] ($(ld-d)+(3pt,2.4pt)$)  -- ($(md.west |- ld-d)+(0,2.4pt)$);
+    \draw[lead=jtok]      ($(ld-e4)+(3pt,2.4pt)$) -- ($(m4.west |- ld-e4)+(0,2.4pt)$);
+  \end{tikzpicture}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  THE FORMALIZATION--AI LOOP  (from ../BathMath26 1.5, unchanged)
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{The formalization--AI loop}
+  \vfill
+  \begin{center}
+  \begin{tikzpicture}[
+      node distance=0pt,
+      term/.style={rectangle, draw=jtslate, line width=0.9pt, fill=white,
+        minimum width=3.6cm, minimum height=1.5cm, align=center,
+        font=\fontsize{17}{21}\selectfont\bfseries, text=jtslate},
+      flow/.style={-{Stealth[length=3.6mm,width=2.6mm]}, line width=1.6pt},
+      lab/.style={font=\bfseries\footnotesize, inner sep=4pt},
+    ]
+
+    \node[term] (ai)   at (-3.4,0) {AI};
+    \node[term] (lean) at ( 3.4,0) {Lean};
+
+    \draw[flow, jtcopper] (ai.north) to[bend left=22]
+      node[lab, above=1pt, midway, text=jtcopperink] {generates} (lean.north);
+    \draw[flow, jtteal] (lean.south) to[bend left=22]
+      node[lab, below=1pt, midway, text=jttealink] {verifies} (ai.south);
+
+  \end{tikzpicture}
+  \end{center}
+  \vfill
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  BUT THE TRUST IS NOT ABSOLUTE
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{But the trust is not absolute\ldots}
+  \vfill
+  \begin{center}
+    {\fontsize{28}{36}\selectfont\color{jtslate}%
+      Is {\bfseries\color{jttealink}``trust by formalization''}
+      enough??\par}
+    \vspace{22pt}
+    {\fontsize{22}{28}\selectfont\color{jtslate}%
+      My answer: {\bfseries\color{jtcopper}No!}\par}
+  \end{center}
+  \vfill
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  HERE IS WHY: THE TRUST LIST, WITH ONLY CORRECTNESS PICKED OUT
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{Here is why\ldots}
+  \vfill
+  \jttrustlist{1}
+  \vfill
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  HERE IS WHY  (the FLT slide, from ../Sussex2026 3.12, retitled)
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}[fragile]{Here is why\ldots}
+  \lstset{basicstyle=\ttfamily\scriptsize\color{jtslate}}
+  \vfill
+  \begin{columns}[T,onlytextwidth]
+
+    \begin{column}{0.42\textwidth}
+      \begin{jtquote}[left=12pt,right=10pt,top=10pt,bottom=10pt]{jtcopper}
+        {\fontsize{12}{16}\selectfont\color{jtslate}%
+          Formalization only gives you trust on the underlying mathematics
+          context, it says nothing about whether what is written validly
+          matches what you wanted to be written.\par}
+      \end{jtquote}
+    \end{column}
+
+    \begin{column}{0.55\textwidth}
+      \begin{jtblockcap}[top=5pt,bottom=3pt]{jtcopper}{Fermat's Last Theorem, made trivial}
+\begin{lstlisting}
+-- "the integers"
+def MyInt : Type := Empty
+
+def add (a b : MyInt) : MyInt :=
+  Empty.elim a
+def pow (a : MyInt) (n : Nat) : MyInt :=
+  Empty.elim a
+
+theorem flt (a b c : MyInt)
+    (n : Nat) (hn : 3 <= n) :
+    Ne (add (pow a n) (pow b n)) (pow c n) :=
+  Empty.elim a
+\end{lstlisting}
+      \end{jtblockcap}
+      \vspace{2pt}
+      {\fontsize{8}{10}\selectfont\color{jtgrey}%
+        Lean accepts it. Nothing here is about numbers.\par}
+    \end{column}
+
+  \end{columns}
+  \vfill
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  A SOLUTION TO THIS: A STANDARD LIBRARY
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{A solution to this}
+  \vfill
+  \begin{jtquote}[left=20pt,right=20pt,top=18pt,bottom=18pt]{jttealink}
+    {\fontsize{19}{27}\selectfont\color{jtslate}%
+      Have a {\bfseries\color{jttealink}standard library} of high quality,
+      {\bfseries human read}, and {\bfseries human trusted} results which
+      other formalizations can build on.\par}
+  \end{jtquote}
+  \vfill
+\end{frame}
+
+% (From ../BathMath26.)  A core library (solid teal) inside a fuzzy copper halo of fast and furious
+% projects.  The halo is many faint copper disks stacked, so it is densest at
+% the core and fades out to nothing.  With an empty halo label no halo is
+% drawn, but its space is kept so a row of these still lines up.
+%   #1 core radius   #2 core label   #3 halo label (or {})
+%   #4 core label font   #5 halo label font
+\newcommand{\jthalo}[5]{%
+  \begin{tikzpicture}[baseline=(jtcore.base)]
+    \path (0,0) circle ({2.02*#1});
+    \ifx\relax#3\relax\else
+      \foreach \i in {0,...,29}
+        \fill[jtcopper,opacity=0.017] (0,0) circle ({#1*(1+0.034*\i)});
+      \node[text=jtcopper,font=#5,align=center] at (0,{1.5*#1}) {#3};
+    \fi
+    \fill[jttealink] (0,0) circle (#1);
+    \node[text=white,font=#4,align=center] (jtcore) at (0,0) {#2};
+  \end{tikzpicture}}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  THE THREE MAIN STANDARD LIBRARIES  (from ../BathMath26 2.3b, unchanged)
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{The three main standard libraries}
+  \vfill
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.32\textwidth}
+      \centering
+      \jthalo{1.0}{Mathlib}{}
+        {\fontsize{12}{14}\selectfont\bfseries}
+        {\fontsize{9}{11}\selectfont\bfseries}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \centering
+      \jthalo{1.0}{Physlib}{}
+        {\fontsize{12}{14}\selectfont\bfseries}
+        {\fontsize{9}{11}\selectfont\bfseries}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \centering
+      \jthalo{1.0}{CSLib}{}
+        {\fontsize{12}{14}\selectfont\bfseries}
+        {\fontsize{9}{11}\selectfont\bfseries}
+    \end{column}
+  \end{columns}
+  \vfill
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  MUTUALLY REINFORCING, WITH DIFFERENT PURPOSES  (from ../BathMath26 2.3)
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{Different approaches to formalizations}
+  \vfill
+  % The fork from "Since then", now ending on the two panels,
+  % stacked.  The fork is centred on the gap between the panels, and each
+  % branch lands on the middle of its panel's left edge.
+  \begin{tikzpicture}[
+      panel/.style={fill=white,anchor=north west,align=left,
+        inner xsep=12pt,inner ysep=7pt,text width=10.75cm},
+      branch/.style={line width=1.6pt,-{Stealth[length=7pt]},shorten >=3pt}]
+    \node[panel] (ff) at (2.45,0) {%
+      {\color{jtcopper}\fontsize{13}{15}\selectfont\bfseries
+        Fast and furious formalizations\par}
+      \vspace{3pt}
+      {\fontsize{10}{13}\selectfont\color{jtslate}%
+        Show correctness of existing or new results, while aiming to
+        discover new things by {\bfseries quickly pushing forward the
+        frontier}.\par}};
+    \node[panel,below=7pt of ff.south west,anchor=north west] (tc) {%
+      {\color{jttealink}\fontsize{13}{15}\selectfont\bfseries
+        Standard library building\par}
+      \vspace{3pt}
+      {\fontsize{10}{13}\selectfont\color{jtslate}%
+        Create a readable, {\bfseries human trusted}, {\bfseries high
+        quality} corpus of knowledge containing the best results possible
+        in a connected and reusable way. In doing so, forming a {\bfseries solid foundation} for future
+        formalizations to build on, and leading to discovery by
+        comprehensively covering areas with high quality results, allowing
+        us to see new connections, reductions and methods.\par}};
+    \coordinate (mid) at ($(ff.west)!0.5!(tc.west)$);
+    \coordinate (root)  at ($(mid)+(-2.45,0)$);
+    \coordinate (split) at ($(mid)+(-1.55,0)$);
+    \fill[jtslate] (root) circle (3.2pt);
+    \draw[jtslate,line width=1.6pt] (root) -- (split);
+    \draw[branch,jtcopper]  (split) to[out=0,in=180] (ff.west);
+    \draw[branch,jttealink] (split) to[out=0,in=180] (tc.west);
+  \end{tikzpicture}
+  \vfill
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  AN ANALOGY  (from ../BathMath26 2.3a, unchanged)
+%  The picture is forest.tex, generated by forest.py (python3 forest.py >
+%  forest.tex).  Colours keep their meaning: copper footpaths are fast and
+%  furious formalization, the teal road is standard library building.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{An analogy}
+  \vfill
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.55\textwidth}
+      \centering
+      \resizebox{\linewidth}{!}{\input{forest.tex}}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \begin{jtblockcap}[top=5pt,bottom=5pt]{jtcopper}{Fast and furious formalization}
+        {\fontsize{10.5}{13.6}\selectfont\color{jtslate}%
+          Like {\bfseries little paths} through the forest:
+          {\bfseries quick to make}, but sometimes not trusted and hard
+          to follow.\par}
+      \end{jtblockcap}
+      \vspace{2pt}
+      \begin{jtblockcap}[top=5pt,bottom=5pt]{jttealink}{Standard library building}
+        {\fontsize{10.5}{13.6}\selectfont\color{jtslate}%
+          Like building a {\bfseries road}, with lots of
+          {\bfseries infrastructure}.\par}
+      \end{jtblockcap}
+    \end{column}
+  \end{columns}
+  \vfill
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  SUBSECTION DIVIDER: PHYSLIB
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{jtsubsection}{Physlib}{Physlib}
+\end{jtsubsection}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  PHYSLIB  (section 2 of ../Pittsburg/Pittsburg2026.tex, unchanged; its
+%  numbering 2.x is kept in the comments below)
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Helpers those slides use, from the Pittsburg preamble.
+% Same as jtblockcap, but every block in group #4 gets the same height.
+\newtcolorbox{jtblockcaph}[4][]{jtbase, equal height group=#4,
+  #1,
+  before upper={\ifx\relax#3\relax\else{\color{#2}\jtlabelcap{#3}}\par\vspace{7pt}\fi}}
+
+
+% Number of people on the Zulip.
+\newcommand{\jtzulip}{340}
+
+% An activity with a one-line example beneath it.  Blocks sharing a group
+% name (#1) get the same height, so a row lines up when an example wraps.
+%   #1 row group  #2 activity  #3 example
+\newcommand{\jtroleex}[3]{%
+  \begin{jtblockh}[top=7pt,bottom=8pt,before skip=3pt,after skip=3pt]{jttealink}{}{#1}
+    {\fontsize{14}{18}\selectfont\bfseries\color{jtslate}#2\strut\par}
+    \vspace{1pt}
+    {\jtmeta\color{jtgrey}\raggedright #3\par}
+  \end{jtblockh}}
+
+% One figure on the repository card: icon, number, label.
+\newcommand{\jtcardstat}[3]{%
+  {\color{jtgrey}\fontsize{13}{13}\selectfont\faIcon{#1}}\hspace{6pt}%
+  {\color{jtslate}\fontsize{22}{24}\selectfont\bfseries #2}\par\vspace{3pt}
+  {\jtmeta\color{jtgrey}#3\par}}
+
+
+\jtsetkicker{Physlib}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  2.1  PHYSLIB  (the repository card, with activity figures)
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{Physlib}
+  \vfill
+  \begin{center}
+  \begin{tcolorbox}[enhanced, sharp corners, width=0.94\textwidth,
+      colback=white, colframe=jtrule, boxrule=0.9pt,
+      left=18pt,right=18pt,top=11pt,bottom=10pt]
+    \begin{minipage}[c]{0.09\textwidth}
+      {\color{jtgrey}\fontsize{26}{26}\selectfont\faIcon{github}}
+    \end{minipage}\hfill
+    \begin{minipage}[c]{0.72\textwidth}
+      \href{https://github.com/leanprover-community/physlib}{%
+        {\Large\bfseries\color{jtslate}leanprover-community\,/\,Physlib}}\\[4pt]
+      {\jtbody\color{jtgrey}\raggedright A community-driven corpus of
+        knowledge of results from physics, {\bfseries formalised into
+        Lean~4} where possible.\par}
+    \end{minipage}\hfill
+    \begin{minipage}[c]{0.15\textwidth}
+      \raggedleft
+      {\color{jtgrey}\jtlabel{public}}\\[3pt]
+      {\color{jtgrey}\jtlabel{Lean 4}}
+    \end{minipage}
+
+    \vspace{8pt}{\color{jtrule}\rule{\linewidth}{0.8pt}}\vspace{7pt}
+
+    \begin{minipage}[t]{0.32\linewidth}
+      \jtcardstat{exchange-alt}{78}{open PRs ($\sim$5 new a day)}
+    \end{minipage}\hfill
+    \begin{minipage}[t]{0.32\linewidth}
+      \jtcardstat{users}{120}{contributors}
+    \end{minipage}\hfill
+    \begin{minipage}[t]{0.32\linewidth}
+      \jtcardstat{comments}{\jtzulip}{people on the Zulip}
+    \end{minipage}
+
+    \vspace{8pt}{\color{jtrule}\rule{\linewidth}{0.8pt}}\vspace{5pt}
+
+    % GitHub figures as of 2 November 2026
+    {\jtmeta\color{jtgrey}%
+      \faIcon{star}\;\textbf{818} stars
+      \hspace{1.0em}\faIcon{code-branch}\;\textbf{218} forks
+      \hspace{1.0em}\faIcon{clock}\;started 2024}
+  \end{tcolorbox}
+  \end{center}
+  \vfill
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  2.1a  THE GOAL OF PHYSLIB
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{The goal of Physlib}
+  \vfill
+  {\color{jttealink}\rule{2.4cm}{1.8pt}}\par
+  \vspace{14pt}
+  \begin{jtquote}[top=16pt,bottom=16pt]{jttealink}
+    {\fontsize{21}{29}\selectfont\color{jtslate}%
+      To be a {\bfseries high quality}, {\bfseries human readable},
+      {\bfseries trusted}, {\bfseries community run} standard library of
+      results from physics in Lean.\par}
+  \end{jtquote}
+  \vfill
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  2.1b  TRUST FROM HUMAN REVIEW
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{Trust from human review}
+  \vfill
+  \begin{minipage}{0.94\textwidth}
+    \raggedright
+    {\fontsize{22}{30}\selectfont\color{jtslate}
+      Like with {\bfseries Mathlib} and {\bfseries CSLib}, everything going
+      into {\bfseries Physlib} is {\bfseries\color{jttealink}heavily
+      peer-reviewed}.\par}
+    \vspace{12pt}
+    {\fontsize{17}{24}\selectfont\color{jtslate}
+      Giving trust on {\bfseries physics correctness}, {\bfseries quality}
+      and {\bfseries readability}, not just mathematical correctness.\par}
+  \end{minipage}
+  \vfill
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  2.2  AREAS COVERED  (from the Sussex deck; counts as of October 2026)
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{Areas covered}
+  \vfill
+  {\jtmeta\color{jtgrey}Top-level directories of \texttt{Physlib/},
+    by lines of Lean.\par}
+  \vspace{7pt}
+
+  {\renewcommand{\arraystretch}{1.18}%
+  \begin{columns}[T,onlytextwidth]
+
+    \begin{column}{0.47\textwidth}
+      {\color{jttealink}\rule{\linewidth}{1.8pt}}\par\vspace{6pt}
+      {\footnotesize\color{jtslate}
+      \begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}r@{}}
+        Relativity           & 27{,}545 \\
+        QFT                  & 20{,}162 \\
+        Particles            & 19{,}104 \\
+        SpaceAndTime         & 16{,}069 \\
+        Mathematics          & 15{,}795 \\
+        QuantumMechanics     & 13{,}057 \\
+        ClassicalMechanics   & 11{,}784 \\
+        Electromagnetism     &  9{,}442 \\
+        StringTheory         &  5{,}285 \\
+        Units                &  4{,}076 \\
+      \end{tabular*}\par}
+    \end{column}
+
+    \begin{column}{0.47\textwidth}
+      {\color{jtcopper}\rule{\linewidth}{1.8pt}}\par\vspace{6pt}
+      {\footnotesize\color{jtslate}
+      \begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}r@{}}
+        StatisticalMechanics &  2{,}449 \\
+        ProbabilisticTheory  &  2{,}306 \\
+        Cosmology            &  1{,}858 \\
+        Meta                 &  1{,}773 \\
+        FluidDynamics        &  1{,}361 \\
+        CondensedMatter      &  1{,}003 \\
+        ClassicalFieldTheory &    554 \\
+        Thermodynamics       &    432 \\
+        Optics               &     48 \\
+        LatticeQFT           &     22 \\
+      \end{tabular*}\par}
+    \end{column}
+
+  \end{columns}}
+
+  \vspace{9pt}
+  {\color{jtrule}\rule{\linewidth}{0.7pt}}\par\vspace{5pt}
+  {\jtmeta\color{jtslate}\raggedleft\textbf{154{,}125} lines of Lean across
+    \textbf{619} files.\par}
+  \vfill
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  2.3  SOME EXAMPLE RESULTS  (same furniture as "Areas covered")
+%  Directories checked against upstream master, 1 Nov 2026 (3d3ec9136):
+%    Wick's theorem          Physlib/QFT/PerturbationTheory
+%    SU(5) F-theory          Physlib/StringTheory/FTheory/SU5
+%    SM Lagrangian           not found on master or in PhyslibAlpha -- check
+%    Maxwell's equations     Physlib/Electromagnetism
+%    QHO                     Physlib/QuantumMechanics/HarmonicOscillator
+%    QED, gauge theory       PhyslibAlpha/Particles/QED,
+%                            PhyslibAlpha/ClassicalFieldTheory/GaugeTheory
+%    Tight binding           Physlib/CondensedMatter/TightBindingChain
+%    Ideal gas law           Physlib/StatisticalMechanics/MicroCanonicalEnsemble
+%    Two Higgs doublet       Physlib/Particles/BeyondTheStandardModel/TwoHDM
+%    GUTs                    Physlib/Particles/BeyondTheStandardModel/
+%                            {GeorgiGlashow,PatiSalam,Spin10}
+%    Anomaly cancellation    Physlib/Particles/{StandardModel,...}/AnomalyCancellation
+%    Lagrangian systems      Physlib/ClassicalMechanics/Lagrangian
+%    Probabilistic theories  Physlib/ProbabilisticTheory
+%    Higgs potential         Physlib/Particles/StandardModel/HiggsBoson/Potential.lean
+%  The count is the number of top-level `theorem`/`lemma` lines, so a floor.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% The Higgs potential file, linked from the slide.
+\newcommand{\jthiggsurl}{https://github.com/leanprover-community/physlib/blob/master/Physlib/Particles/StandardModel/HiggsBoson/Potential.lean}
+\begin{frame}{Some example results}
+  \vfill
+  {\jtmeta\color{jtgrey}A selection of results in Physlib, with the
+    directory each sits in.\par}
+  \vspace{7pt}
+
+  {\renewcommand{\arraystretch}{1.3}%
+  \begin{columns}[T,onlytextwidth]
+
+    \begin{column}{0.44\textwidth}
+      {\color{jttealink}\rule{\linewidth}{1.8pt}}\par\vspace{6pt}
+      {\footnotesize\color{jtslate}
+      \begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}r@{}}
+        Wick's theorem                    & {\scriptsize\color{jtgrey}QFT} \\
+        Results from SU(5) F-theory       & {\scriptsize\color{jtgrey}StringTheory} \\
+        Standard Model Lagrangian         & {\scriptsize\color{jtgrey}Particles} \\
+        Maxwell's equations               & {\scriptsize\color{jtgrey}Electromagnetism} \\
+        Two Higgs doublet model           & {\scriptsize\color{jtgrey}Particles} \\
+        Grand unified theories            & {\scriptsize\color{jtgrey}Particles} \\
+        Anomaly cancellation              & {\scriptsize\color{jtgrey}Particles} \\
+      \end{tabular*}\par}
+    \end{column}
+
+    \begin{column}{0.53\textwidth}
+      {\color{jtcopper}\rule{\linewidth}{1.8pt}}\par\vspace{6pt}
+      {\footnotesize\color{jtslate}
+      \begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}r@{}}
+        Quantum harmonic oscillator       & {\scriptsize\color{jtgrey}QuantumMechanics} \\
+        Set up for QED and general gauge theory
+                                          & {\scriptsize\color{jtgrey}QFT} \\
+        Tight binding model               & {\scriptsize\color{jtgrey}CondensedMatter} \\
+        Ideal gas law                     & {\scriptsize\color{jtgrey}StatisticalMechanics} \\
+        Lagrangian systems                & {\scriptsize\color{jtgrey}ClassicalMechanics} \\
+        Probabilistic theories            & {\scriptsize\color{jtgrey}ProbabilisticTheory} \\
+        \href{\jthiggsurl}{\color{jttealink}\bfseries Higgs potential
+          {\tiny\faIcon{external-link-alt}}}
+                                          & {\scriptsize\color{jtgrey}Particles} \\
+      \end{tabular*}\par}
+    \end{column}
+
+  \end{columns}}
+
+  \vspace{9pt}
+  {\color{jtrule}\rule{\linewidth}{0.7pt}}\par\vspace{5pt}
+  {\jtmeta\color{jtslate}%
+    \href{\jthiggsurl}{\color{jttealink}Example: the Higgs potential, its
+      bounds and extrema}\hfill
+    Over \textbf{7{,}900} theorems and lemmas in total.\par}
+  \vfill
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  WHAT FORMALIZATION GIVES YOU  (from ../BathMath26 1.6, unchanged)
+%  The "Advantages of Proof Assistants" list from the HTML talks (UCL2026,
+%  FSU2026, Oxford2025, IAMP), with "assumptions made explicit" from
+%  Elevator2026 and the glosses from ../CACS2026 ("The defence").
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% #1 number  #2 heading  #3 one-line gloss
+\newcommand{\jtgives}[3]{%
+  {\fontsize{14}{17}\selectfont\bfseries
+    \makebox[1.6em][l]{\color{jttealink}#1}{\color{jtslate}#2}\par}
+  \vspace{3pt}
+  {\leftskip=1.6em\jtmeta\color{jtgrey}#3\par}}
+\begin{frame}{What Physlib gives you}
+  \vfill
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.47\textwidth}
+      \raggedright
+      \jtgives{1}{Correctness}{Every step is machine-checked, so a mistake
+        cannot hide.}
+      \vspace{14pt}
+      \jtgives{2}{Explicit assumptions}{Every hypothesis has to be stated;
+        nothing is left implicit.}
+      \vspace{14pt}
+      \jtgives{3}{Tactic automation}{Routine steps are done for you, like
+        \texttt{positivity} in the example.}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \raggedright
+      \jtgives{4}{Searchable}{Results can be found, rather than re-derived.}
+      \vspace{14pt}
+      \jtgives{5}{Reusable}{Results compose: everything in a library works
+        with everything else.}
+      \vspace{14pt}
+      \jtgives{6}{Executable}{Definitions run as code, and a fast algorithm
+        can be proved to agree with a slow definition.}
+    \end{column}
+  \end{columns}
+  \vfill
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  PHYSLIB'S HALO  (PhyslibAlpha; from ../Pittsburg 2.5, unchanged)
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{Physlib's halo}
+  \vfill
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.44\textwidth}
+      \centering
+      \jthalo{1.25}{Physlib}{PhyslibAlpha}
+        {\fontsize{17}{20}\selectfont\bfseries}
+        {\fontsize{11}{13}\selectfont\bfseries}
+    \end{column}
+    \begin{column}{0.53\textwidth}
+      \begin{jtquote}[top=12pt,bottom=12pt]{jttealink}
+        {\fontsize{16}{22}\selectfont\color{jtslate}%
+          Allows for {\bfseries fast reusable formalization} in
+          physics.\par
+          \vspace{8pt}
+          With a {\bfseries ``one-look''} review policy.\par}
+      \end{jtquote}
+    \end{column}
+  \end{columns}
+  \vfill
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  THE LONG TERM PLAN
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{The long term plan}
+  \vfill
+  \begin{jtquote}[left=20pt,right=20pt,top=16pt,bottom=16pt]{jttealink}
+    {\fontsize{19}{27}\selectfont\color{jtslate}%
+      Put {\bfseries all of physics} into this shared, trusted corpus of
+      knowledge, so we can
+      {\bfseries\color{jttealink}push forward the frontier},
+      write {\bfseries\color{jttealink}faster algorithms}, and
+      {\bfseries\color{jttealink}better connect theory and experiment}.\par}
+  \end{jtquote}
+  \vfill
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  2.4  PARTS OF THE PHILOSOPHY OF THE PROJECT
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{Philosophies to make this happen}
+  \vfill
+  \begin{minipage}{0.94\textwidth}
+    \raggedright
+    \jtnum{jttealink}{1}{{\bfseries Community run}, and
+      {\bfseries community led}.}
+    \vspace{12pt}
+    \jtnum{jttealink}{2}{Best corpus is a {\bfseries monolithic} one, whilst
+      keeping {\bfseries independence over areas} (anyone can review).}
+    \vspace{12pt}
+    \jtnum{jttealink}{3}{Allow {\bfseries any starting point}, but don't
+      exclude axiomatizations.}
+    \vspace{12pt}
+    \jtnum{jttealink}{4}{Don't be scared of {\bfseries refactoring}.}
+  \end{minipage}
+  \vfill
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  ACTIVITIES ONE COULD DO  (from ../Pittsburg 3.1, unchanged)
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{Activities involved in making this happen}
+  \vfill
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \jtroleex{actrowa}{Review}{e.g.\ reviewing PRs in your area.}
+      \jtroleex{actrowb}{Refactoring}{e.g.\ refactoring tensors for index
+        notation.}
+      \jtroleex{actrowc}{Formalization}{e.g.\ extending the formalization of
+        invariance of the SM.}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \jtroleex{actrowa}{Maintenance}{e.g.\ adding new skills, linters, etc.}
+      \jtroleex{actrowb}{Foundational work}{e.g.\ foundations of string theory.}
+      \jtroleex{actrowc}{Documentation}{e.g.\ helping add an Atlas in your
+        area of expertise.}
+    \end{column}
+  \end{columns}
+  \vfill
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  CREDIT FOR CONTRIBUTIONS  (from ../BathMath26 4.2 / ../Pittsburg 3.2)
+%  Screenshot is ../Images/FormalContributions.jpg, taken 2 November 2026;
+%  re-capture before the talk, the report list drifts.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{Credit for contributions}
+  \vfill
+  \centering
+  {\fontsize{23}{27}\selectfont\bfseries
+    \href{https://formalcontributions.com}{%
+      \color{jttealink}formalcontributions.com}\par}
+  \vspace{8pt}
+  \href{https://formalcontributions.com}{%
+    \fcolorbox{jtrule}{white}{%
+      \includegraphics[height=4.7cm]{FormalContributions.jpg}}}%
+  \par
+  \vfill
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  PHYSICS 2.0  (from ../Pittsburg 3.3, unchanged)
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{Physics 2.0}
+  \vfill
+  {\color{jttealink}\rule{2.4cm}{1.8pt}}\par
+  \vspace{6pt}
+  {\fontsize{20}{24}\selectfont\bfseries\color{jtslate}
+    A plan for the future of physics\par}
+  \vspace{8pt}
+  \begin{jtquote}[top=10pt,bottom=10pt]{jttealink}
+    {\fontsize{16}{22}\selectfont\color{jtslate}%
+      Contributions to projects like {\bfseries Physlib}, with credit given
+      from sites like {\bfseries formalcontributions.com}, could make a
+      {\bfseries new landscape} for how we do physics.\par}
+  \end{jtquote}
+  \vfill
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  WHERE YOU CAN HELP TODAY  (a turn, so no title)
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}
+  \vfill
+  \begin{center}
+    {\fontsize{30}{38}\selectfont\color{jtslate}%
+      Where {\bfseries\color{jttealink}you} can help {\bfseries today}\par}
+  \end{center}
+  \vfill
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  THE PHYSLIB ATLAS (API-MAPS)  (from ../Pittsburg 2.6, unchanged)
+%  Screenshot is ../Images/PhyslibAPIMap.jpg, from
+%  physlib.io/api-tracker#Physlib/Relativity/Tensors on 2 November 2026.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{API maps}
+  \vfill
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.36\textwidth}
+      {\color{jttealink}\rule{2.4cm}{1.8pt}}\par
+      \vspace{12pt}
+      {\fontsize{15}{21}\selectfont\color{jtslate}\raggedright
+        {\bfseries Wiki-like articles} that can be used to
+        {\bfseries guide further formalizations}\ldots\ we need
+        {\bfseries\color{jttealink}physicists} to help write them!\par}
+    \end{column}
+    \begin{column}{0.60\textwidth}
+      \centering
+      \href{https://physlib.io/api-tracker}{%
+        \fcolorbox{jtrule}{white}{%
+          \includegraphics[width=0.97\linewidth]{PhyslibAPIMap.jpg}}}%
+    \end{column}
+  \end{columns}
+  \vfill
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%    THANK YOU  (from ../BathMath26)
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+{
+\setbeamertemplate{background}{\jtBackgroundDark}
+\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+  \vfill
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.97\textwidth}
+      {\color{jtondarka}\rule{3.2cm}{2pt}}\par
+      \vspace{18pt}
+
+      {\color{jtondark}\fontsize{30}{35}\selectfont\bfseries
+        Thank you\par}
+
+      \vspace{24pt}
+      {\color{jtondarkm}\rule{\linewidth}{0.5pt}}\par
+      \vspace{12pt}
+
+      {\color{jtondark}\fontsize{13}{16}\selectfont\bfseries Joseph Tooby-Smith\par}
+      \vspace{4pt}
+      {\color{jtondarkm}\jtmeta University of Bath\par}
+
+      \vspace{14pt}
+      {\color{jtondarkm}\jtmeta
+        \href{https://github.com/leanprover-community/physlib}{%
+          \color{jtondarkm}github.com/leanprover-community/physlib}
+        \qquad
+        \href{https://formalcontributions.com}{%
+          \color{jtondarkm}formalcontributions.com}
+        \qquad
+        \href{https://josephtoobysmith.com/}{%
+          \color{jtondarkm}josephtoobysmith.com}\par}
+    \end{column}
+  \end{columns}
+  \vfill
+\end{frame}
+}
+
+\end{document}

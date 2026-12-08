@@ -1,0 +1,38 @@
+\frametitle{Here is why\ldots }
+\lstset{basicstyle=\ttfamily\scriptsize\color{jtslate}}
+  \vfill
+  \begin{columns}[T,onlytextwidth]
+
+    \begin{column}{0.42\textwidth}
+      \begin{jtquote}[left=12pt,right=10pt,top=10pt,bottom=10pt]{jtcopper}
+        {\fontsize{12}{16}\selectfont\color{jtslate}%
+          Formalization only gives you trust on the underlying mathematics
+          context, it says nothing about whether what is written validly
+          matches what you wanted to be written.\par}
+      \end{jtquote}
+    \end{column}
+
+    \begin{column}{0.55\textwidth}
+      \begin{jtblockcap}[top=5pt,bottom=3pt]{jtcopper}{Fermat's Last Theorem, made trivial}
+\begin{lstlisting}
+-- "the integers"
+def MyInt : Type := Empty
+
+def add (a b : MyInt) : MyInt :=
+  Empty.elim a
+def pow (a : MyInt) (n : Nat) : MyInt :=
+  Empty.elim a
+
+theorem flt (a b c : MyInt)
+    (n : Nat) (hn : 3 <= n) :
+    Ne (add (pow a n) (pow b n)) (pow c n) :=
+  Empty.elim a
+\end{lstlisting}
+      \end{jtblockcap}
+      \vspace{2pt}
+      {\fontsize{8}{10}\selectfont\color{jtgrey}%
+        Lean accepts it. Nothing here is about numbers.\par}
+    \end{column}
+
+  \end{columns}
+  \vfill

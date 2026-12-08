@@ -397,7 +397,7 @@
     \begin{column}{0.56\textwidth}
       {\color{jtondarka}\Large\jtturn}\par
       \vspace{12pt}
-      {\color{jtondarkm}\jtlabel{Physlib \;\textbullet\; part #1 of 5}\par}
+      {\color{jtondarkm}\jtlabel{Physlib \;\textbullet\; part #1 of 4}\par}
       \vspace{10pt}
       {\color{jtondark}\fontsize{27}{32}\selectfont\bfseries\raggedright #2\par}
     \end{column}
@@ -539,11 +539,6 @@
   \vfill
 \end{frame}
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%  SUBSECTION DIVIDER: TRUST
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{jtsubsection}{Trust}{Trust}
-\end{jtsubsection}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %  ADVANCES IN AI  (the usual slide, cards as in ../HEPForum2026; from
@@ -555,7 +550,7 @@
 %  VP != VNP: github.com/anthropics/formal-math/tree/main/vp-vnp, committed
 %    23 Nov 2026; paper and Lean proof written by AI, not human-checked.
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}{Advances in AI}
+\begin{frame}{The current landscape}
   \vfill
   \begin{columns}[T,onlytextwidth]
 
@@ -617,7 +612,7 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %  THE PROBLEM: SCALE
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}{The problem}
+\begin{frame}{The current landscape}
   \vfill
   \begin{jtquote}[left=20pt,right=20pt,top=18pt,bottom=18pt]{jtcopper}
     {\fontsize{22}{30}\selectfont\color{jtslate}%
@@ -627,17 +622,14 @@
   \vfill
 \end{frame}
 
+
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%  THIS LEADS TO A PROBLEM IN TRUST  (a turn, so no title)
+%  SUBSECTION DIVIDER: TRUST
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}
-  \vfill
-  \begin{center}
-    {\fontsize{30}{38}\selectfont\color{jtslate}%
-      This leads to a problem\\ in {\bfseries\color{jttealink}trust}\par}
-  \end{center}
-  \vfill
-\end{frame}
+\begin{jtsubsection}{Trust}{Trust}
+\end{jtsubsection}
+
+
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %  WHAT DO WE PUT TRUST IN?  (the four things trust covers)
@@ -1379,7 +1371,7 @@ theorem energy_nonneg (m v : Real) (hm : 0 <= m) :
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %  HERE IS WHY: THE TRUST LIST, WITH ONLY CORRECTNESS PICKED OUT
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}{Here is why\ldots}
+\begin{frame}{Here is why\ldots (Reason 1)}
   \vfill
   \jttrustlist{1}
   \vfill
@@ -1388,7 +1380,7 @@ theorem energy_nonneg (m v : Real) (hm : 0 <= m) :
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %  HERE IS WHY  (the FLT slide, from ../Sussex2026 3.12, retitled)
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{frame}[fragile]{Here is why\ldots}
+\begin{frame}[fragile]{Here is why\ldots (Reason 2)}
   \lstset{basicstyle=\ttfamily\scriptsize\color{jtslate}}
   \vfill
   \begin{columns}[T,onlytextwidth]
@@ -1488,6 +1480,47 @@ theorem flt (a b c : MyInt)
   \vfill
 \end{frame}
 
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  WHAT FORMALIZATION GIVES YOU  (from ../BathMath26 1.6, unchanged)
+%  The "Advantages of Proof Assistants" list from the HTML talks (UCL2026,
+%  FSU2026, Oxford2025, IAMP), with "assumptions made explicit" from
+%  Elevator2026 and the glosses from ../CACS2026 ("The defence").
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% #1 number  #2 heading  #3 one-line gloss
+\newcommand{\jtgives}[3]{%
+  {\fontsize{14}{17}\selectfont\bfseries
+    \makebox[1.6em][l]{\color{jttealink}#1}{\color{jtslate}#2}\par}
+  \vspace{3pt}
+  {\leftskip=1.6em\jtmeta\color{jtgrey}#3\par}}
+\begin{frame}{What Lean + Standard Libraries give you}
+  \vfill
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.47\textwidth}
+      \raggedright
+      \jtgives{1}{Correctness}{Every step is machine-checked, so a mistake
+        cannot hide.}
+      \vspace{14pt}
+      \jtgives{2}{Explicit assumptions}{Every hypothesis has to be stated;
+        nothing is left implicit.}
+      \vspace{14pt}
+      \jtgives{3}{Tactic automation}{Routine steps are done for you, like
+        \texttt{positivity} in the example.}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \raggedright
+      \jtgives{4}{Searchable}{Results can be found, rather than re-derived.}
+      \vspace{14pt}
+      \jtgives{5}{Reusable}{Results compose: everything in a library works
+        with everything else.}
+      \vspace{14pt}
+      \jtgives{6}{Executable}{Definitions run as code, and a fast algorithm
+        can be proved to agree with a slow definition.}
+    \end{column}
+  \end{columns}
+  \vfill
+\end{frame}
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %  MUTUALLY REINFORCING, WITH DIFFERENT PURPOSES  (from ../BathMath26 2.3)
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -1943,57 +1976,12 @@ theorem flt (a b c : MyInt)
     Over \textbf{8{,}400} theorems and lemmas in total.\par}
   \vfill
 \end{frame}
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%  PART 3 OF 5: THE BENEFITS
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{jtsection}{3}{The benefits}{The benefits}
-\end{jtsection}
 
 
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%  WHAT FORMALIZATION GIVES YOU  (from ../BathMath26 1.6, unchanged)
-%  The "Advantages of Proof Assistants" list from the HTML talks (UCL2026,
-%  FSU2026, Oxford2025, IAMP), with "assumptions made explicit" from
-%  Elevator2026 and the glosses from ../CACS2026 ("The defence").
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% #1 number  #2 heading  #3 one-line gloss
-\newcommand{\jtgives}[3]{%
-  {\fontsize{14}{17}\selectfont\bfseries
-    \makebox[1.6em][l]{\color{jttealink}#1}{\color{jtslate}#2}\par}
-  \vspace{3pt}
-  {\leftskip=1.6em\jtmeta\color{jtgrey}#3\par}}
-\begin{frame}{What Physlib gives you}
-  \vfill
-  \begin{columns}[T,onlytextwidth]
-    \begin{column}{0.47\textwidth}
-      \raggedright
-      \jtgives{1}{Correctness}{Every step is machine-checked, so a mistake
-        cannot hide.}
-      \vspace{14pt}
-      \jtgives{2}{Explicit assumptions}{Every hypothesis has to be stated;
-        nothing is left implicit.}
-      \vspace{14pt}
-      \jtgives{3}{Tactic automation}{Routine steps are done for you, like
-        \texttt{positivity} in the example.}
-    \end{column}
-    \begin{column}{0.47\textwidth}
-      \raggedright
-      \jtgives{4}{Searchable}{Results can be found, rather than re-derived.}
-      \vspace{14pt}
-      \jtgives{5}{Reusable}{Results compose: everything in a library works
-        with everything else.}
-      \vspace{14pt}
-      \jtgives{6}{Executable}{Definitions run as code, and a fast algorithm
-        can be proved to agree with a slow definition.}
-    \end{column}
-  \end{columns}
-  \vfill
-\end{frame}
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %  PART 4 OF 5: HOW IS IT BUILT
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{jtsection}{4}{How is it built}{How is it built}
+\begin{jtsection}{3}{How is it built}{How is it built}
 \end{jtsection}
 
 
@@ -2116,7 +2104,7 @@ theorem flt (a b c : MyInt)
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %  PART 5 OF 5: THE FUTURE
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\begin{jtsection}{5}{The future}{The future}
+\begin{jtsection}{4}{The future}{The future}
 \end{jtsection}
 
 
@@ -2140,6 +2128,23 @@ theorem flt (a b c : MyInt)
   \vfill
 \end{frame}
 
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  PHYSICS 2.0  (from ../Pittsburg 3.3, unchanged)
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{frame}{A quote}
+  \vfill
+  {\color{jttealink}\rule{2.4cm}{1.8pt}}\par
+ Karl Popper
+  \vspace{8pt}
+  \begin{jtquote}[top=10pt,bottom=10pt]{jttealink}
+    {\fontsize{16}{22}\selectfont\color{jtslate}%
+    Optimism is a duty. The future is open. It is not predetermined. No one can predict it except 
+    by chance. We all contribute to determining it by what we do. We are all equally responsible to its success. 
+    \par}
+  \end{jtquote}
+  \vfill
+\end{frame}
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %    THANK YOU  (from ../BathMath26)
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

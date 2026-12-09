@@ -486,6 +486,7 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %    TITLE
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newcommand{\jtslidesurl}{https://josephtoobysmith.com/Slides/UMBC2026/UMBC2026.pdf}
 {
 \setbeamertemplate{background}{\jtBackgroundDark}
 \setbeamertemplate{footline}{}
@@ -519,6 +520,15 @@
     \end{column}
   \end{columns}
   \vfill
+  % QR code to these slides on the website (as on the HTML talks), in the
+  % bottom-right corner; on a white tile so it scans against the dark ground.
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=south east, fill=white, inner sep=4pt, rounded corners=2pt]
+      (jtslidesqr) at ([xshift=-0.6cm,yshift=0.75cm]current page.south east)
+      {\href{\jtslidesurl}{\qrcode[height=1.9cm]{\jtslidesurl}}};
+    \node[anchor=north, text=jtondarkm, font=\fontsize{7}{8}\selectfont,
+      inner sep=0pt] at ([yshift=-3pt]jtslidesqr.south) {Scan for slides};
+  \end{tikzpicture}
 \end{frame}
 }
 

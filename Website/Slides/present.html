@@ -1,0 +1,468 @@
+<!doctype html>
+<!--
+  Presenter for PDF slides (the Beamer decks), in the browser.
+
+  Usage:   /Slides/present.html?deck=UMBC2026/UMBC2026
+           (path relative to /Slides/, with or without ".pdf")
+
+  If <deck>-notes.pdf exists next to the deck (a Beamer notes build with
+  "show notes on second screen=right"), the right half of each of its pages
+  is shown as the speaker notes.
+
+  Keys:  -> / Space / PgDn   next          <- / PgUp   previous
+         Home / End          first / last  12 Enter    go to slide 12
+         S  presenter view   F  full screen   B  black screen
+         L  laser pointer (move the mouse over the slide in either window;
+            the red dot shows in both)
+         (in the presenter view) T  pause/resume timer   R  reset timer
+
+  The audience and presenter windows stay in sync through a BroadcastChannel,
+  so either one can drive the talk.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Presenter</title>
+<style>
+  :root {
+    --ground: #0e1116;
+    --panel: #171b22;
+    --rule: #2a313c;
+    --text: #e8ecf1;
+    --muted: #8b96a5;
+    --accent: #6fc0cc;
+    --warn: #e0a458;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--ground); color: var(--text);
+    font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; }
+  button { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--rule);
+    border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+
+  /* A slide: a positioned box holding the canvas and its link layer. */
+  .slide { position: relative; display: inline-block; line-height: 0; }
+  .slide canvas { display: block; }
+  .slide .links { position: absolute; inset: 0; }
+  .slide .links a { position: absolute; display: block; }
+  .slide .links a:hover { outline: 1px dashed rgba(111,192,204,.7); }
+
+  /* ---------- audience view ---------- */
+  #audience { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  #audience .slide { box-shadow: 0 0 40px rgba(0,0,0,.5); }
+  #blank { position: fixed; inset: 0; background: #000; display: none; z-index: 5; }
+  #blank.on { display: block; }
+  body.idle #audience, body.idle #audience * { cursor: none; }
+
+  /* Laser pointer: a red dot drawn over the slide in both windows. */
+  #laser { position: fixed; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%;
+    background: radial-gradient(circle, #ff4d4d 0 35%, rgba(255,40,40,.55) 55%, rgba(255,0,0,0) 72%);
+    box-shadow: 0 0 12px 4px rgba(255,30,30,.45); pointer-events: none; z-index: 8; display: none; }
+  body.laser .slide, body.laser .slide * { cursor: none !important; }
+  #laserBtn.on { border-color: #ff4d4d; color: #ff8080; }
+  #hint { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 6;
+    background: rgba(23,27,34,.92); border: 1px solid var(--rule); border-radius: 8px; padding: 8px 14px;
+    color: var(--muted); transition: opacity .6s; }
+  #hint b { color: var(--text); }
+  #hint.gone { opacity: 0; pointer-events: none; }
+
+  /* ---------- presenter view ---------- */
+  #speaker { position: fixed; inset: 0; display: none; grid-template-columns: 1.55fr 1fr;
+    grid-template-rows: auto 1fr; gap: 12px; padding: 12px; }
+  body.speaker #speaker { display: grid; }
+  body.speaker #audience, body.speaker #hint { display: none; }
+  #bar { grid-column: 1 / -1; display: flex; align-items: center; gap: 18px; padding: 4px 4px 0; }
+  #bar .title { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+  #timer { font-size: 30px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  #timer.paused { color: var(--warn); }
+  #clock { color: var(--muted); font-variant-numeric: tabular-nums; }
+  #scount { font-size: 20px; font-variant-numeric: tabular-nums; }
+  .pane { background: var(--panel); border: 1px solid var(--rule); border-radius: 10px;
+    display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+  .pane h2 { margin: 0; padding: 8px 12px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--muted); font-weight: 600; }
+  .pane .stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 6px 10px 10px; }
+  #current { grid-row: 2; }
+  #side { grid-row: 2; display: grid; grid-template-rows: 1fr 1.15fr; gap: 12px; min-height: 0; }
+  .note { color: var(--muted); padding: 16px; line-height: 1.5; }
+
+  #error { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; z-index: 10;
+    background: var(--ground); padding: 24px; text-align: center; }
+  #error.on { display: flex; }
+  #error div { max-width: 560px; color: var(--muted); }
+  #error h1 { color: var(--text); font-size: 20px; }
+  #error code { color: var(--accent); }
+</style>
+</head>
+<body>
+
+<div id="audience"></div>
+<div id="blank"></div>
+<div id="laser"></div>
+<div id="hint">Press <b>S</b> for the presenter view, <b>F</b> for full screen, <b>L</b> for the laser pointer, <b>&larr; &rarr;</b> to move.</div>
+
+<div id="speaker">
+  <div id="bar">
+    <span id="timer" title="Click, or press T, to pause">0:00:00</span>
+    <button id="pause">Pause</button>
+    <button id="reset">Reset</button>
+    <button id="laserBtn" title="Laser pointer (L)">Laser</button>
+    <span id="clock"></span>
+    <span class="title" id="stitle"></span>
+    <span id="scount"></span>
+  </div>
+  <div class="pane" id="current"><h2>Current slide</h2><div class="stage" id="curStage"></div></div>
+  <div id="side">
+    <div class="pane"><h2>Next</h2><div class="stage" id="nextStage"></div></div>
+    <div class="pane"><h2>Notes</h2><div class="stage" id="notesStage"></div></div>
+  </div>
+</div>
+
+<div id="error"><div><h1>Could not open the slides</h1><p id="errmsg"></p></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+(function () {
+  "use strict";
+  pdfjsLib.GlobalWorkerOptions.workerSrc =
+    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+  const params = new URLSearchParams(location.search);
+  let deck = params.get("deck") || "";
+  deck = deck.replace(/\.pdf$/i, "");
+  const isSpeaker = params.get("speaker") === "1";
+  const pdfUrl = deck + ".pdf";
+  const notesUrl = deck + "-notes.pdf";
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+
+  if (isSpeaker) document.body.classList.add("speaker");
+
+  function fail(msg) {
+    document.getElementById("errmsg").innerHTML = msg;
+    document.getElementById("error").classList.add("on");
+  }
+  if (!deck) {
+    fail("Add the deck to the address, e.g. <code>present.html?deck=UMBC2026/UMBC2026</code>.");
+    return;
+  }
+
+  let doc = null, notesDoc = null, page = 1, total = 0;
+  const channel = ("BroadcastChannel" in window) ? new BroadcastChannel("present:" + pdfUrl) : null;
+
+  // ------------------------------------------------------------------
+  // Rendering: each (doc, page, size, half) is drawn once into its own
+  // canvas and cached, so moving back and forth is instant and the
+  // visible slide never flashes blank.
+  // ------------------------------------------------------------------
+  const cache = new Map();
+  const CACHE_MAX = 24;
+
+  function fitScale(vw, vh, boxW, boxH) { return Math.max(0.05, Math.min(boxW / vw, boxH / vh)); }
+
+  // half: null for the whole page, "right" for the right half (the notes).
+  function renderSlide(pdf, n, boxW, boxH, half, withLinks) {
+    const key = [pdf === notesDoc ? "n" : "s", n, Math.round(boxW), Math.round(boxH), half || ""].join(":");
+    if (cache.has(key)) {
+      const hit = cache.get(key); cache.delete(key); cache.set(key, hit); return hit;
+    }
+    const promise = pdf.getPage(n).then(function (pg) {
+      const base = pg.getViewport({ scale: 1 });
+      const srcW = half ? base.width / 2 : base.width;
+      const scale = fitScale(srcW, base.height, boxW, boxH);
+      const vp = pg.getViewport({ scale: scale * dpr });
+      const canvas = document.createElement("canvas");
+      const cssW = Math.floor(srcW * scale), cssH = Math.floor(base.height * scale);
+      canvas.width = Math.floor(cssW * dpr); canvas.height = Math.floor(cssH * dpr);
+      canvas.style.width = cssW + "px"; canvas.style.height = cssH + "px";
+      const ctx = canvas.getContext("2d");
+      const transform = half === "right" ? [1, 0, 0, 1, -vp.width / 2, 0] : null;
+      const task = pg.render({ canvasContext: ctx, viewport: vp, transform: transform });
+      const box = document.createElement("div");
+      box.className = "slide";
+      box.appendChild(canvas);
+      return task.promise.then(function () {
+        if (!withLinks) return box;
+        return addLinks(pg, pg.getViewport({ scale: scale }), box).then(function () { return box; });
+      });
+    });
+    cache.set(key, promise);
+    while (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value);
+    promise.catch(function () { cache.delete(key); });
+    return promise;
+  }
+
+  // Clickable links: URLs open in a new tab; links inside the deck move
+  // the talk to that slide.
+  function addLinks(pg, vp, box) {
+    return pg.getAnnotations({ intent: "display" }).then(function (annots) {
+      const layer = document.createElement("div");
+      layer.className = "links";
+      annots.forEach(function (a) {
+        if (a.subtype !== "Link") return;
+        const r = vp.convertToViewportRectangle(a.rect);
+        const x = Math.min(r[0], r[2]), y = Math.min(r[1], r[3]);
+        const el = document.createElement("a");
+        el.style.left = x + "px"; el.style.top = y + "px";
+        el.style.width = Math.abs(r[2] - r[0]) + "px"; el.style.height = Math.abs(r[3] - r[1]) + "px";
+        if (a.url) {
+          el.href = a.url; el.target = "_blank"; el.rel = "noopener";
+        } else if (a.dest) {
+          el.href = "#";
+          el.addEventListener("click", function (e) {
+            e.preventDefault();
+            const dest = typeof a.dest === "string" ? doc.getDestination(a.dest) : Promise.resolve(a.dest);
+            dest.then(function (d) { return d ? doc.getPageIndex(d[0]) : null; })
+                .then(function (i) { if (i !== null) go(i + 1); });
+          });
+        } else return;
+        layer.appendChild(el);
+      });
+      box.appendChild(layer);
+    });
+  }
+
+  // Put a rendered slide into a container, replacing what was there, but only
+  // if no newer request for that container has been made meanwhile.
+  const tokens = new WeakMap();
+  function show(container, promise) {
+    const token = {};
+    tokens.set(container, token);
+    return promise.then(function (box) {
+      if (tokens.get(container) !== token) return;
+      container.replaceChildren(box);
+    });
+  }
+  function showText(container, text) {
+    tokens.set(container, {});
+    const p = document.createElement("div");
+    p.className = "note"; p.textContent = text;
+    container.replaceChildren(p);
+  }
+
+  // ------------------------------------------------------------------
+  // Views
+  // ------------------------------------------------------------------
+  const audience = document.getElementById("audience");
+  const curStage = document.getElementById("curStage");
+  const nextStage = document.getElementById("nextStage");
+  const notesStage = document.getElementById("notesStage");
+
+  function inner(el) {
+    const cs = getComputedStyle(el);
+    return {
+      w: el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight),
+      h: el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom),
+    };
+  }
+
+  function draw() {
+    if (!doc) return;
+    if (isSpeaker) {
+      const c = inner(curStage), nx = inner(nextStage), nt = inner(notesStage);
+      show(curStage, renderSlide(doc, page, c.w, c.h, null, true)).then(placeLaser);
+      if (page < total) show(nextStage, renderSlide(doc, page + 1, nx.w, nx.h, null, false));
+      else showText(nextStage, "End of the slides.");
+      if (notesDoc && page <= notesDoc.numPages) show(notesStage, renderSlide(notesDoc, page, nt.w, nt.h, "right", false));
+      else showText(notesStage, notesDoc ? "No notes for this slide." :
+        "No notes for this deck (looked for " + notesUrl.split("/").pop() + ").");
+      document.getElementById("scount").textContent = page + " / " + total;
+      // Warm the cache for the next move.
+      if (page + 1 <= total) renderSlide(doc, page + 1, c.w, c.h, null, true);
+      if (page + 2 <= total) renderSlide(doc, page + 2, nx.w, nx.h, null, false);
+      if (notesDoc && page + 1 <= notesDoc.numPages) renderSlide(notesDoc, page + 1, nt.w, nt.h, "right", false);
+    } else {
+      const w = window.innerWidth, h = window.innerHeight;
+      show(audience, renderSlide(doc, page, w, h, null, true)).then(placeLaser);
+      if (page + 1 <= total) renderSlide(doc, page + 1, w, h, null, true);
+      if (page - 1 >= 1) renderSlide(doc, page - 1, w, h, null, true);
+    }
+    history.replaceState(null, "", "#" + page);
+  }
+
+  function go(n, fromOther) {
+    if (!doc) return;
+    n = Math.max(1, Math.min(total, n));
+    if (n === page && !fromOther) return;
+    page = n;
+    draw();
+    if (channel && !fromOther) channel.postMessage({ type: "goto", page: page });
+  }
+
+  if (channel) {
+    channel.onmessage = function (e) {
+      const m = e.data || {};
+      if (m.type === "goto") go(m.page, true);
+      else if (m.type === "hello" && !isSpeaker) channel.postMessage({ type: "goto", page: page });
+      else if (m.type === "blank" && !isSpeaker) setBlank(m.on);
+      else if (m.type === "laserMode") setLaser(m.on, true);
+      else if (m.type === "laser") { laserPos = m.pos; placeLaser(); }
+    };
+  }
+
+  // ------------------------------------------------------------------
+  // Laser pointer.  The position is kept as a fraction of the slide, so a
+  // point on the presenter's small copy lands on the same spot on the big one.
+  // ------------------------------------------------------------------
+  let laserOn = false, laserPos = null;
+  const laserEl = document.getElementById("laser");
+  function mainStage() { return isSpeaker ? curStage : audience; }
+  function placeLaser() {
+    const box = mainStage().querySelector(".slide");
+    if (!laserOn || !laserPos || !box) { laserEl.style.display = "none"; return; }
+    const r = box.getBoundingClientRect();
+    laserEl.style.left = (r.left + laserPos[0] * r.width) + "px";
+    laserEl.style.top = (r.top + laserPos[1] * r.height) + "px";
+    laserEl.style.display = "block";
+  }
+  function setLaser(on, fromOther) {
+    laserOn = on;
+    document.body.classList.toggle("laser", on);
+    document.getElementById("laserBtn").classList.toggle("on", on);
+    if (!on) laserPos = null;
+    placeLaser();
+    if (channel && !fromOther) channel.postMessage({ type: "laserMode", on: on });
+  }
+  function sendLaser(pos) {
+    laserPos = pos; placeLaser();
+    if (channel) channel.postMessage({ type: "laser", pos: pos });
+  }
+  document.addEventListener("mousemove", function (e) {
+    if (!laserOn) return;
+    const box = mainStage().querySelector(".slide");
+    if (!box) return;
+    const r = box.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+    sendLaser(x >= 0 && x <= 1 && y >= 0 && y <= 1 ? [x, y] : null);
+  });
+  document.addEventListener("mouseleave", function () { if (laserOn) sendLaser(null); });
+  document.getElementById("laserBtn").onclick = function () { setLaser(!laserOn); };
+
+  // ------------------------------------------------------------------
+  // Input
+  // ------------------------------------------------------------------
+  let typed = "";
+  function setBlank(on) { document.getElementById("blank").classList.toggle("on", on); }
+  function toggleBlank() {
+    const on = !document.getElementById("blank").classList.contains("on");
+    setBlank(on);
+    if (channel) channel.postMessage({ type: "blank", on: on });
+  }
+  function openSpeaker() {
+    const url = location.pathname + "?deck=" + encodeURIComponent(deck) + "&speaker=1#" + page;
+    window.open(url, "presenter:" + deck, "width=1280,height=800");
+  }
+  function fullscreen() {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen().catch(function () {});
+  }
+
+  document.addEventListener("keydown", function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = e.key;
+    if (/^[0-9]$/.test(k)) { typed += k; return; }
+    if (k === "Enter" && typed) { go(parseInt(typed, 10)); typed = ""; e.preventDefault(); return; }
+    typed = "";
+    if (["ArrowRight", "ArrowDown", "PageDown", " ", "n", "N"].includes(k)) { go(page + 1); e.preventDefault(); }
+    else if (["ArrowLeft", "ArrowUp", "PageUp", "Backspace", "p", "P"].includes(k)) { go(page - 1); e.preventDefault(); }
+    else if (k === "Home") go(1);
+    else if (k === "End") go(total);
+    else if (k === "s" || k === "S") { if (!isSpeaker) openSpeaker(); }
+    else if (k === "f" || k === "F") fullscreen();
+    else if (k === "b" || k === "B" || k === ".") toggleBlank();
+    else if (k === "l" || k === "L") setLaser(!laserOn);
+    else if (isSpeaker && (k === "t" || k === "T")) togglePause();
+    else if (isSpeaker && (k === "r" || k === "R")) resetTimer();
+  });
+
+  // Touch: swipe left / right.
+  let touchX = null;
+  document.addEventListener("touchstart", function (e) { touchX = e.touches[0].clientX; }, { passive: true });
+  document.addEventListener("touchend", function (e) {
+    if (touchX === null) return;
+    const dx = e.changedTouches[0].clientX - touchX;
+    if (Math.abs(dx) > 50) go(page + (dx < 0 ? 1 : -1));
+    touchX = null;
+  });
+
+  // On the audience screen the mouse cursor hides itself after 2 s still.
+  let idleTimer = null;
+  function wake() {
+    document.body.classList.remove("idle");
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(function () { document.body.classList.add("idle"); }, 2000);
+  }
+  if (!isSpeaker) { document.addEventListener("mousemove", wake); wake(); }
+  setTimeout(function () { document.getElementById("hint").classList.add("gone"); }, 5000);
+
+  let resizeTimer = null;
+  window.addEventListener("resize", function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () { cache.clear(); draw(); placeLaser(); }, 150);
+  });
+
+  // ------------------------------------------------------------------
+  // Timer and clock (presenter view)
+  // ------------------------------------------------------------------
+  let started = Date.now(), pausedAt = null;
+  function elapsed() { return (pausedAt || Date.now()) - started; }
+  function fmt(ms) {
+    const s = Math.floor(ms / 1000);
+    return Math.floor(s / 3600) + ":" + String(Math.floor(s / 60) % 60).padStart(2, "0") + ":" +
+      String(s % 60).padStart(2, "0");
+  }
+  function togglePause() {
+    if (pausedAt) { started += Date.now() - pausedAt; pausedAt = null; }
+    else pausedAt = Date.now();
+    document.getElementById("timer").classList.toggle("paused", !!pausedAt);
+    document.getElementById("pause").textContent = pausedAt ? "Resume" : "Pause";
+  }
+  function resetTimer() {
+    started = Date.now();
+    if (pausedAt) pausedAt = started;
+  }
+  if (isSpeaker) {
+    document.getElementById("pause").onclick = togglePause;
+    document.getElementById("timer").onclick = togglePause;
+    document.getElementById("reset").onclick = resetTimer;
+    setInterval(function () {
+      document.getElementById("timer").textContent = fmt(elapsed());
+      document.getElementById("clock").textContent =
+        new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    }, 250);
+  }
+
+  // ------------------------------------------------------------------
+  // Load
+  // ------------------------------------------------------------------
+  const start = parseInt(location.hash.slice(1), 10);
+  document.title = (isSpeaker ? "Presenter: " : "") + deck.split("/").pop();
+
+  pdfjsLib.getDocument(pdfUrl).promise.then(function (d) {
+    doc = d; total = d.numPages;
+    page = (start >= 1 && start <= total) ? start : 1;
+    d.getMetadata().then(function (m) {
+      const t = m && m.info && m.info.Title;
+      if (t) {
+        document.title = (isSpeaker ? "Presenter: " : "") + t;
+        document.getElementById("stitle").textContent = t;
+      }
+    }).catch(function () {});
+    if (!isSpeaker) { draw(); return; }
+    // Presenter view: load the notes build if there is one, then sync up.
+    return pdfjsLib.getDocument(notesUrl).promise
+      .then(function (n) { notesDoc = n; }, function () { notesDoc = null; })
+      .then(function () {
+        draw();
+        if (channel) channel.postMessage({ type: "hello" });
+      });
+  }).catch(function (err) {
+    fail("Could not load <code>" + pdfUrl + "</code>" +
+      (location.protocol === "file:" ? " (browsers block this when the page is opened as a local file; " +
+        "run <code>bundle exec jekyll serve</code> and use the localhost address)." : ".") +
+      "<br><br><small>" + String(err && err.message || err) + "</small>");
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,159 @@
+# Every slide deck under /Slides/, for the Slides page (Slides/index.html).
+#
+#   File:   path under /Slides/ (an .html reveal.js deck or a .pdf Beamer deck)
+#   Title:  the talk's title, as on its title slide
+#   Event:  where it was given
+#   Date:   used for ordering (YYYY-MM-DD)
+#   Approx: true when Date is only known to the month (from when the slides
+#           were written); the page then shows just the month
+#   When:   optional text to show instead of the date
+#
+# A deck is highlighted on the Slides page when an entry in talks.yml has
+# "Slides:" set to the same File.
+
+- File: UMBC2026/UMBC2026.pdf
+  Title: "Physlib: creating the library for physics in Lean"
+  Event: UMBC Physics Colloquium
+  Date: 2026-12-09
+
+- File: HEPForum2026/HEPForum2026.pdf
+  Title: LLMs and scientific integrity
+  Event: HEP Forum
+  Date: 2026-11-24
+
+- File: BathMath26/BathMath26.pdf
+  Title: "Formalization: Lean and AI, a new era for mathematics"
+  Event: University of Bath
+  Date: 2026-11-12
+  Approx: true
+
+- File: Pittsburg/Pittsburg2026.pdf
+  Title: Physlib
+  Event: ICARM
+  Date: 2026-11-04
+  Approx: true
+
+- File: Sussex2026/Sussex2026.pdf
+  Title: Physics 2.0
+  Event: University of Sussex
+  Date: 2026-10-21
+
+- File: BathSeptember26/BathSeptember26.pdf
+  Title: "Formalization and physics: a new frontier for AI"
+  Event: University of Bath
+  Date: 2026-09-10
+  Approx: true
+
+- File: CACS2026/CACS2026.pdf
+  Title: "Physics as Code: From Scans to Theorems with ITP APIs"
+  Event: CASC 2026, Bath
+  Date: 2026-08-31
+  When: 31 August – 4 September 2026
+
+- File: BathAugust26/BathAugust26.pdf
+  Title: "Formalization and physics: a new frontier for AI"
+  Event: University of Bath
+  Date: 2026-08-11
+  Approx: true
+
+- File: IAMP.html
+  Title: "Physlib: Digitalizing physics into Lean 4"
+  Event: IAMP 2026
+  Date: 2026-06-17
+  Approx: true
+
+- File: PhDSkills2026.html
+  Title: PhD skills in an AI world
+  Event: PhD Skills 2026
+  Date: 2026-06-09
+  Approx: true
+
+- File: PhyslibAndAI.html
+  Title: Physlib and AI
+  Date: 2026-05-29
+  Approx: true
+
+- File: Elevator2026.html
+  Title: Lean & Physlib
+  Date: 2026-05-21
+  Approx: true
+
+- File: UCL2026.html
+  Title: Digitalizing physics into Lean 4
+  Event: UCL
+  Date: 2026-05-06
+  Approx: true
+
+- File: FSU2026.html
+  Title: Digitalizing physics into Lean 4
+  Event: FSU
+  Date: 2026-03-13
+  Approx: true
+
+- File: Bath2026.html
+  Title: PhysLean
+  Event: University of Bath
+  Date: 2026-02-05
+  Approx: true
+
+- File: London2026.html
+  Title: Digitalizing physics into Lean 4
+  Event: London
+  Date: 2026-01-30
+  Approx: true
+
+- File: Phone2026.html
+  Title: PhysLean
+  Date: 2026-01-12
+  Approx: true
+
+- File: StringData2025.html
+  Title: Digitalizing physics into Lean 4
+  Event: String Data 2025
+  Date: 2025-12-08
+  Approx: true
+
+- File: London2025.html
+  Title: Digitalizing physics into Lean 4
+  Event: Imperial (Online)
+  Date: 2025-11-25
+
+- File: Sussex2025.html
+  Title: Digitalizing physics into Lean 4
+  Event: University of Sussex
+  Date: 2025-11-12
+
+- File: Oxford2025.html
+  Title: Digitalising physics
+  Event: University of Oxford
+  Date: 2025-10-23
+
+- File: CambridgeHEP2025.html
+  Title: Digitalizing physics into Lean 4
+  Event: University of Cambridge (HEP group)
+  Date: 2025-10-17
+
+- File: CambridgeCS2025.html
+  Title: Using interactive theorem provers in physics
+  Event: University of Cambridge
+  Date: 2025-10-16
+
+- File: Orsay2025.html
+  Title: "PhysLean: Digitalizing physics into Lean 4"
+  Event: EuroProofNet Workshop on Proof Libraries
+  Date: 2025-09-16
+
+- File: Maryland2025.html
+  Title: Physics and Lean
+  Event: University of Maryland
+  Date: 2025-07-08
+
+- File: Iceland2025.html
+  Title: Interactive theorem provers and mathematics
+  Event: University of Iceland
+  Date: 2025-05-15
+
+- File: Bath2025.html
+  Title: Physics and Lean
+  Event: University of Bath
+  Date: 2025-04-10

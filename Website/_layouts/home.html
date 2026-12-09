@@ -236,6 +236,9 @@ layout: default
                       {% if talk.Video and talk.Video != empty %}
                       <a href="{{ talk.Video }}" class="badge badge-primary" style="background-color: rgba(78, 34, 208, 0.1);color: #4e22d0;">🎥</a>
                       {% endif %}
+                      {% if talk.Slides and talk.Slides != empty %}
+                      <a href="{{ '/Slides/' | append: talk.Slides | relative_url }}" class="badge badge-primary" style="background-color: rgba(78, 34, 208, 0.1);color: #4e22d0;">Slides</a>
+                      {% endif %}
                       </div>
                     </div>
                     {% endfor %}
